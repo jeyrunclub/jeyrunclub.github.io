@@ -32,7 +32,7 @@ const photos = ordered.map((p) => ({ ...p, title: p.title_en || p.title, story: 
     <div class="container">
       <div class="gallery-grid">
         {photos.map((p, i) => (
-          <a href={`/en/photo/${p.id}`} class="gal-item">
+          <a href={`/en/photo/${p.id}/`} class="gal-item">
             <Image
               src={p.image}
               alt={p.title || 'A photo from the Jeyrun gallery'}

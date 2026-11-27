@@ -31,7 +31,7 @@ const photos = ordered;
     <div class="container">
       <div class="gallery-grid">
         {photos.map((p, i) => (
-          <a href={`/photo/${p.id}`} class="gal-item">
+          <a href={`/photo/${p.id}/`} class="gal-item">
             <Image
               src={p.image}
               alt={p.title || 'عکسی از گالری جیران'}

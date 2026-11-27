@@ -32,9 +32,9 @@ const results = memberResults.results;
 const quoteBand = byFile('new-img_7752.jpg');
 
 const partnerRoutes = [
-  { icon: 'handshake', title: 'Athlete sponsorship', desc: 'Long-term partnerships with sports, nutrition, apparel and gear brands.', href: '/en/partners#sponsorship' },
-  { icon: 'pace', title: 'Race pacing', desc: 'Hit your target time behind a steady, planned pace.', href: '/en/partners#pacing' },
-  { icon: 'route', title: 'Brand events', desc: 'Idea to final report — a real event with a real running community.', href: '/en/partners#events' },
+  { icon: 'handshake', title: 'Athlete sponsorship', desc: 'Long-term partnerships with sports, nutrition, apparel and gear brands.', href: '/en/partners/#sponsorship' },
+  { icon: 'pace', title: 'Race pacing', desc: 'Hit your target time behind a steady, planned pace.', href: '/en/partners/#pacing' },
+  { icon: 'route', title: 'Brand events', desc: 'Idea to final report — a real event with a real running community.', href: '/en/partners/#events' },
 ];
 ---
 <Base
@@ -48,7 +48,7 @@ const partnerRoutes = [
     '@type': 'SportsClub',
     name: 'Jeyrun Running & Mountain Club',
     alternateName: 'جیران',
-    url: 'https://jeyrun.com/en',
+    url: 'https://jeyrun.com/en/',
     logo: 'https://jeyrun.com/images/logo.png',
     coach: {
       '@type': 'Person',
@@ -89,8 +89,8 @@ const partnerRoutes = [
           <li><strong>#9</strong>ITRA Iran</li>
         </ul>
         <div class="hero-ctas">
-          <a href="/en#join" class="btn btn-primary">Join the team</a>
-          <a href="/en/services" class="btn btn-ghost">Our services</a>
+          <a href="/en/#join" class="btn btn-primary">Join the team</a>
+          <a href="/en/services/" class="btn btn-ghost">Our services</a>
         </div>
       </div>
     </div>
@@ -154,7 +154,7 @@ const partnerRoutes = [
         <div class="about-text">
           <p>
             Jeyrun is an endurance running, trail and mountain club, founded by
-            <a href="/en/coach"><strong>Salar Piri</strong></a> — one of Iran's leading ultra runners.
+            <a href="/en/coach/"><strong>Salar Piri</strong></a> — one of Iran's leading ultra runners.
             Our approach: consistent, structured training tailored to each runner, from first-timer to elite.
           </p>
           <p>
@@ -164,7 +164,7 @@ const partnerRoutes = [
           <blockquote class="values">
             Our values: <strong>Friendship · Discipline · Respect · Progress</strong>
           </blockquote>
-          <p><a href="/en/coach" class="learn-more">Meet the coach →</a></p>
+          <p><a href="/en/coach/" class="learn-more">Meet the coach →</a></p>
         </div>
         <aside class="about-highlights">
           <div class="highlight"><span class="hl-num">2:34:53</span><span class="hl-label">Salar's marathon PR</span></div>
@@ -184,23 +184,23 @@ const partnerRoutes = [
       <p class="section-eyebrow">Services</p>
       <h2>What you get from Jeyrun</h2>
       <div class="service-grid">
-        <a href="/en/services#private" class="service-card">
+        <a href="/en/services/#private" class="service-card">
           <span class="service-emoji"><Icon name="stopwatch" size={28} /></span><h3>Private coaching</h3>
           <p>One-to-one training, instant feedback — the fastest path to progress.</p>
         </a>
-        <a href="/en/services#group" class="service-card">
+        <a href="/en/services/#group" class="service-card">
           <span class="service-emoji"><Icon name="group" size={28} /></span><h3>Group class</h3>
           <p>Every day 6 AM — Keshvari, Enghelab, Lavasan, Darakeh, Qouchak, Velayat, Yas.</p>
         </a>
-        <a href="/en/services#online" class="service-card">
+        <a href="/en/services/#online" class="service-card">
           <span class="service-emoji"><Icon name="screen" size={28} /></span><h3>Online program</h3>
           <p>Personalized weekly plans for runners outside Tehran, worldwide.</p>
         </a>
-        <a href="/en/services#mountain" class="service-card">
+        <a href="/en/services/#mountain" class="service-card">
           <span class="service-emoji"><Icon name="peak" size={28} /></span><h3>Mountain camp</h3>
           <p>Trail and summit programs — from Tochal to Damavand.</p>
         </a>
-        <a href="/en/services#race-prep" class="service-card">
+        <a href="/en/services/#race-prep" class="service-card">
           <span class="service-emoji"><Icon name="flag" size={28} /></span><h3>Race prep</h3>
           <p>5K, 10K, half, marathon — with a bespoke plan to the finish line.</p>
         </a>
@@ -226,7 +226,7 @@ const partnerRoutes = [
           </article>
         ))}
       </div>
-      <p style="margin-top: 28px;"><a href="/en/races" class="learn-more">All races and camps →</a></p>
+      <p style="margin-top: 28px;"><a href="/en/races/" class="learn-more">All races and camps →</a></p>
     </div>
   </section>
 
@@ -265,7 +265,7 @@ const partnerRoutes = [
       <h2>Moments from Jeyrun</h2>
       <div class="gallery-grid">
         {featured.map((p) => (
-          <a href={`/en/photo/${p.id}`} class={`gal-item is-${p.shape}`}>
+          <a href={`/en/photo/${p.id}/`} class={`gal-item is-${p.shape}`}>
             <Image
               src={p.image}
               alt={p.title || `Photo ${p.id}`}
@@ -281,7 +281,7 @@ const partnerRoutes = [
           </a>
         ))}
       </div>
-      <p class="ig-follow"><a href="/en/gallery">See all photos →</a></p>
+      <p class="ig-follow"><a href="/en/gallery/">See all photos →</a></p>
     </div>
   </section>
 
@@ -303,7 +303,7 @@ const partnerRoutes = [
           </a>
         ))}
       </div>
-      <p style="margin-top: 28px;"><a href="/en/partners" class="learn-more">See all three routes →</a></p>
+      <p style="margin-top: 28px;"><a href="/en/partners/" class="learn-more">See all three routes →</a></p>
     </div>
   </section>
 

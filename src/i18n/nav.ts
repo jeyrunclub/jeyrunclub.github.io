@@ -64,22 +64,27 @@ export const footer = {
   },
 } as const;
 
+// GitHub Pages serves every page as a folder and 301s /x to /x/, so every
+// internal URL ends in a slash: a link to /x costs a redirect, and Google
+// reports a canonical or sitemap entry at /x as "Page with redirect".
+export function withSlash(path: string): string {
+  const [p, hash] = path.split('#');
+  const out = p.endsWith('/') ? p : p + '/';
+  return hash === undefined ? out : `${out}#${hash}`;
+}
+
 export function prefix(lang: Lang, path: string): string {
-  if (lang === 'en') {
-    if (path === '/') return '/en';
-    if (path.startsWith('/#')) return '/en' + path;
-    return '/en' + path;
-  }
-  return path;
+  if (lang === 'en') return withSlash('/en' + (path === '/' ? '' : path));
+  return withSlash(path);
 }
 
 export function altLangUrl(lang: Lang, currentPath: string): string {
   const clean = currentPath.replace(/\/$/, '') || '/';
   if (lang === 'fa') {
-    if (clean === '/') return '/en';
-    return '/en' + clean;
+    if (clean === '/') return '/en/';
+    return withSlash('/en' + clean);
   }
   if (clean === '/en') return '/';
-  if (clean.startsWith('/en/')) return clean.slice(3);
+  if (clean.startsWith('/en/')) return withSlash(clean.slice(3));
   return '/';
 }

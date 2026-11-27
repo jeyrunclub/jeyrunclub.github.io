@@ -75,7 +75,7 @@ const heroBand = byFile('group-b.jpg');
       <div class="trip-grid">
         {upcoming.map((r) => (
           <article class="trip-card">
-            <a href={`/en/photo/${r.frame.id}`} class="trip-photo" aria-label={r.frame.title_en || r.frame.title}>
+            <a href={`/en/photo/${r.frame.id}/`} class="trip-photo" aria-label={r.frame.title_en || r.frame.title}>
               <Image
                 src={r.frame.image}
                 alt={r.frame.title_en || r.frame.title}

@@ -54,7 +54,7 @@ const band = byFile('moment-a.jpg');
       <div class="service-detail-grid">
         {services.map((s) => (
           <article id={s.id} class="service-detail">
-            <a href={`/photo/${s.frame.id}`} class="sd-photo" aria-label={s.frame.title}>
+            <a href={`/photo/${s.frame.id}/`} class="sd-photo" aria-label={s.frame.title}>
               <Image
                 src={s.frame.image}
                 alt={s.frame.title}

@@ -3,17 +3,23 @@ import { nav, altLangUrl, type Lang } from '../i18n/nav';
 
 export interface Props {
   lang?: Lang;
+  /** The page in the other language; null when it has none (e.g. the blog). */
+  alt?: string | null;
 }
-const { lang = 'fa' } = Astro.props;
+const { lang = 'fa', alt: altProp } = Astro.props;
 const t = nav[lang];
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isActive = (p: string) => path === p;
-const alt = altLangUrl(lang, path);
+const isActive = (p: string) => path === (p.replace(/\/$/, '') || '/');
+// Without a translation, send the toggle to the other language's home page
+// rather than a mirrored URL that would 404.
+const alt = altProp === undefined
+  ? altLangUrl(lang, path)
+  : altProp ?? (lang === 'fa' ? '/en/' : '/');
 
 // Build paths per lang
 const p = lang === 'fa'
-  ? { home: '/', coach: '/coach', services: '/services', races: '/races', calendar: '/calendar', partners: '/partners', gallery: '/gallery', blog: '/blog', join: '/#join' }
-  : { home: '/en', coach: '/en/coach', services: '/en/services', races: '/en/races', calendar: '/en/calendar', partners: '/en/partners', gallery: '/en/gallery', blog: '/blog', join: '/en#join' };
+  ? { home: '/', coach: '/coach/', services: '/services/', races: '/races/', calendar: '/calendar/', partners: '/partners/', gallery: '/gallery/', blog: '/blog/', join: '/#join' }
+  : { home: '/en/', coach: '/en/coach/', services: '/en/services/', races: '/en/races/', calendar: '/en/calendar/', partners: '/en/partners/', gallery: '/en/gallery/', blog: '/blog/', join: '/en/#join' };
 ---
 <header class="site-header">
   <div class="container header-inner">

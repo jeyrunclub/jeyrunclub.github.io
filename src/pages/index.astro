@@ -43,9 +43,9 @@ const quoteBand = byFile('new-img_7752.jpg');
 const fa = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
 
 const partnerRoutes = [
-  { icon: 'handshake', title: 'اسپانسرینگ سالار', desc: 'همکاری بلندمدت با برندهای ورزشی، تغذیه، پوشاک و تجهیزات.', href: '/partners#sponsorship' },
-  { icon: 'pace', title: 'پیسر مسابقات', desc: 'با یک Pace ثابت و برنامه‌ی مشخص به رکوردت برس.', href: '/partners#pacing' },
-  { icon: 'route', title: 'ایونت برای برندها', desc: 'از ایده تا گزارش نهایی — یک رویداد واقعی با جامعه‌ی واقعی دوندگان.', href: '/partners#events' },
+  { icon: 'handshake', title: 'اسپانسرینگ سالار', desc: 'همکاری بلندمدت با برندهای ورزشی، تغذیه، پوشاک و تجهیزات.', href: '/partners/#sponsorship' },
+  { icon: 'pace', title: 'پیسر مسابقات', desc: 'با یک Pace ثابت و برنامه‌ی مشخص به رکوردت برس.', href: '/partners/#pacing' },
+  { icon: 'route', title: 'ایونت برای برندها', desc: 'از ایده تا گزارش نهایی — یک رویداد واقعی با جامعه‌ی واقعی دوندگان.', href: '/partners/#events' },
 ];
 ---
 <Base
@@ -100,7 +100,7 @@ const partnerRoutes = [
         </ul>
         <div class="hero-ctas">
           <a href="/#join" class="btn btn-primary">عضویت در تیم</a>
-          <a href="/services" class="btn btn-ghost">خدمات</a>
+          <a href="/services/" class="btn btn-ghost">خدمات</a>
         </div>
       </div>
     </div>
@@ -164,7 +164,7 @@ const partnerRoutes = [
       <div class="about-grid">
         <div class="about-text">
           <p>
-            جیران باشگاه دو استقامت، تریل و کوهستان است — تأسیس‌شده توسط <a href="/coach"><strong>سالار پیری</strong></a>،
+            جیران باشگاه دو استقامت، تریل و کوهستان است — تأسیس‌شده توسط <a href="/coach/"><strong>سالار پیری</strong></a>،
             یکی از برترین دوندگان اولترای ایران. رویکرد ما تمرین اصولی، پایدار و متناسب با هدف
             هر دونده است، از تازه‌کار تا حرفه‌ای.
           </p>
@@ -175,7 +175,7 @@ const partnerRoutes = [
           <blockquote class="values">
             ارزش‌های ما: <strong>دوستی · نظم · احترام · پیشرفت</strong>
           </blockquote>
-          <p><a href="/coach" class="learn-more">دیدن پروفایل مربی ←</a></p>
+          <p><a href="/coach/" class="learn-more">دیدن پروفایل مربی ←</a></p>
         </div>
         <aside class="about-highlights">
           <div class="highlight"><span class="hl-num">۲:۳۴:۵۳</span><span class="hl-label">رکورد ماراتن سالار</span></div>
@@ -195,23 +195,23 @@ const partnerRoutes = [
       <p class="section-eyebrow">خدمات</p>
       <h2>چه چیزی از جیران می‌گیری؟</h2>
       <div class="service-grid">
-        <a href="/services#private" class="service-card">
+        <a href="/services/#private" class="service-card">
           <span class="service-emoji"><Icon name="stopwatch" size={28} /></span><h3>کلاس خصوصی</h3>
           <p>تمرین یک‌به‌یک، بازخورد لحظه‌ای، سریع‌ترین راه پیشرفت.</p>
         </a>
-        <a href="/services#group" class="service-card">
+        <a href="/services/#group" class="service-card">
           <span class="service-emoji"><Icon name="group" size={28} /></span><h3>کلاس گروهی</h3>
           <p>هر روز ۶ صبح — کشوری، انقلاب، لواسان، درکه، قوچک، ولایت، یاس فاطمی.</p>
         </a>
-        <a href="/services#online" class="service-card">
+        <a href="/services/#online" class="service-card">
           <span class="service-emoji"><Icon name="screen" size={28} /></span><h3>برنامه‌ی آنلاین</h3>
           <p>برنامه‌ی اختصاصی هفتگی برای دوندگانی که خارج از تهران‌اند.</p>
         </a>
-        <a href="/services#mountain" class="service-card">
+        <a href="/services/#mountain" class="service-card">
           <span class="service-emoji"><Icon name="peak" size={28} /></span><h3>اردوی کوهستان</h3>
           <p>برنامه‌های تریل و صعود — از توچال تا دماوند.</p>
         </a>
-        <a href="/services#race-prep" class="service-card">
+        <a href="/services/#race-prep" class="service-card">
           <span class="service-emoji"><Icon name="flag" size={28} /></span><h3>آمادگی مسابقه</h3>
           <p>۵، ۱۰، ۲۱ و ماراتن — با پلن اختصاصی تا خط پایان.</p>
         </a>
@@ -237,7 +237,7 @@ const partnerRoutes = [
           </article>
         ))}
       </div>
-      <p style="margin-top: 28px;"><a href="/races" class="learn-more">همه‌ی مسابقات و اردوها ←</a></p>
+      <p style="margin-top: 28px;"><a href="/races/" class="learn-more">همه‌ی مسابقات و اردوها ←</a></p>
     </div>
   </section>
 
@@ -278,7 +278,7 @@ const partnerRoutes = [
       <h2>لحظه‌های جیران</h2>
       <div class="gallery-grid">
         {featured.map((p) => (
-          <a href={`/photo/${p.id}`} class={`gal-item is-${p.shape}`}>
+          <a href={`/photo/${p.id}/`} class={`gal-item is-${p.shape}`}>
             <Image
               src={p.image}
               alt={p.title || `عکس شماره ${p.id}`}
@@ -294,7 +294,7 @@ const partnerRoutes = [
           </a>
         ))}
       </div>
-      <p class="ig-follow"><a href="/gallery">دیدن همه‌ی عکس‌ها ←</a></p>
+      <p class="ig-follow"><a href="/gallery/">دیدن همه‌ی عکس‌ها ←</a></p>
     </div>
   </section>
 
@@ -316,7 +316,7 @@ const partnerRoutes = [
           </a>
         ))}
       </div>
-      <p style="margin-top: 28px;"><a href="/partners" class="learn-more">دیدن مسیرهای همکاری ←</a></p>
+      <p style="margin-top: 28px;"><a href="/partners/" class="learn-more">دیدن مسیرهای همکاری ←</a></p>
     </div>
   </section>
 

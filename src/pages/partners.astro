@@ -163,7 +163,7 @@ const eventBullets = [
         <div class="partner-proof">
           <div class="gallery-grid partner-gallery">
             {groupShots.slice(0, 4).map((p) => (
-              <a href={`/photo/${p.id}`} class="gal-item is-square">
+              <a href={`/photo/${p.id}/`} class="gal-item is-square">
                 <Image
                   src={p.image}
                   alt={p.title || `عکس شماره ${p.id}`}
@@ -175,7 +175,7 @@ const eventBullets = [
               </a>
             ))}
           </div>
-          <p class="ig-follow"><a href="/gallery">عکس‌های تمرین، مسابقه و کوهستان ←</a></p>
+          <p class="ig-follow"><a href="/gallery/">عکس‌های تمرین، مسابقه و کوهستان ←</a></p>
         </div>
       </div>
     </div>

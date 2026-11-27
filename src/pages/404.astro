@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+// One page for both languages: the host serves this file for every missing
+// URL, Persian or English, so it says it in both and links to both homes.
+---
+<Base title="صفحه پیدا نشد — جیران | Page not found" alternate={null} noindex>
+  <section class="page-hero">
+    <div class="container">
+      <p class="section-eyebrow">۴۰۴</p>
+      <h1>این صفحه پیدا نشد</h1>
+      <p class="lead">شاید آدرس عوض شده یا اشتباه تایپ شده. از اینجا ادامه بده:</p>
+      <p>
+        <a href="/" class="btn btn-primary">صفحه‌ی اصلی</a>
+        <a href="/gallery/" class="btn btn-ghost">گالری</a>
+        <a href="/blog/" class="btn btn-ghost">بلاگ</a>
+      </p>
+      <p class="lead" dir="ltr" lang="en">
+        This page doesn't exist. <a href="/en/">Go to the English home page →</a>
+      </p>
+    </div>
+  </section>
+</Base>

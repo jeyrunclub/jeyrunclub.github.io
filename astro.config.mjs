@@ -25,5 +25,9 @@ export default defineConfig({
   // the word after it to nothing, so "<strong>ITRA</strong>\n با" shipped as
   // "ITRAبا". Costs ~3KB gzipped across the whole site to keep the spaces.
   compressHTML: false,
-  trailingSlash: 'never',
+  // GitHub Pages serves each page from a folder and 301s /coach to /coach/.
+  // The sitemap (directory build format) and canonicals use that slashed URL;
+  // internal links end in a slash to match (see withSlash). 'ignore' rather
+  // than 'always' so the /app links, which are not indexed, still work in dev.
+  trailingSlash: 'ignore',
 });

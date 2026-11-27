@@ -4,6 +4,7 @@ import defaultOgSource from '../assets/gallery/new-img_3475.jpg';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { withSlash } from '../i18n/nav';
 
 export interface Props {
   title: string;
@@ -11,9 +12,20 @@ export interface Props {
   /** Absolute-from-root path. Leave unset for the club's default card image. */
   ogImage?: string;
   lang?: 'fa' | 'en';
+  /**
+   * Path of this page in the other language. Leave unset to use the mirrored
+   * path (/x <-> /en/x); pass null when no translation exists, so no hreflang
+   * is emitted and the language toggle falls back to the other home page.
+   */
+  alternate?: string | null;
+  /** 'article' for blog posts; adds article:published_time when given. */
+  ogType?: 'website' | 'article';
+  publishedTime?: Date;
+  /** Keep the page out of search results (the 404 page). */
+  noindex?: boolean;
 }
 
-const { title, description, ogImage, lang = 'fa' } = Astro.props;
+const { title, description, ogImage, lang = 'fa', alternate, ogType = 'website', publishedTime, noindex = false } = Astro.props;
 
 // Social crawlers are unreliable with AVIF/WebP, so the card image is always a
 // plain JPEG at the size the major networks ask for.
@@ -28,16 +40,20 @@ const defaultDesc = {
 } as const;
 
 const desc = description ?? defaultDesc[lang];
-const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const canonical = new URL(withSlash(Astro.url.pathname), Astro.site).toString();
 const dir = lang === 'fa' ? 'rtl' : 'ltr';
 const ogLocale = lang === 'fa' ? 'fa_IR' : 'en_US';
 
-// Compute alt-language URL for hreflang
+// Alt-language URL for hreflang. Only pages with a real translation get one:
+// an hreflang pointing at a 404 makes Google drop the whole set.
 const clean = Astro.url.pathname.replace(/\/$/, '') || '/';
-const altPath = lang === 'fa'
+const mirrored = withSlash(lang === 'fa'
   ? (clean === '/' ? '/en' : '/en' + clean)
-  : (clean === '/en' ? '/' : clean.replace(/^\/en/, ''));
-const altUrl = new URL(altPath, Astro.site).toString();
+  : (clean === '/en' ? '/' : clean.replace(/^\/en/, '')));
+const altPath = alternate === undefined ? mirrored : alternate;
+const altUrl = altPath ? new URL(altPath, Astro.site).toString() : null;
+const faUrl = lang === 'fa' ? canonical : altUrl;
+const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
 ---
 <!DOCTYPE html>
 <html lang={lang} dir={dir}>
@@ -46,13 +62,20 @@ const altUrl = new URL(altPath, Astro.site).toString();
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={desc} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang={lang === 'fa' ? 'en' : 'fa'} href={altUrl} />
-    <link rel="alternate" hreflang={lang} href={canonical} />
-    <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site).toString()} />
-    <meta name="robots" content="index, follow" />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {altUrl && (
+      <>
+        <link rel="alternate" hreflang={lang === 'fa' ? 'en' : 'fa'} href={altUrl} />
+        <link rel="alternate" hreflang={lang} href={canonical} />
+        <link rel="alternate" hreflang="x-default" href={faUrl} />
+      </>
+    )}
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow'} />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:url" content={canonical} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
     <meta property="og:locale" content={ogLocale} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={desc} />

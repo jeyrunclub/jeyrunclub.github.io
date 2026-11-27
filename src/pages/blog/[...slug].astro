@@ -12,10 +12,27 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 ---
-<Base title={`${post.data.title} — بلاگ جیران`} description={post.data.description}>
-  <main class="article-main">
+<Base
+  title={`${post.data.title} — بلاگ جیران`}
+  description={post.data.description}
+  alternate={null}
+  ogType="article"
+  publishedTime={post.data.isoDate}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.data.title,
+    description: post.data.description,
+    datePublished: post.data.isoDate.toISOString(),
+    inLanguage: 'fa',
+    mainEntityOfPage: new URL(`/blog/${post.id}/`, Astro.site).toString(),
+    author: { '@type': 'Person', name: 'سالار پیری', alternateName: 'Salar Piri', url: new URL('/coach/', Astro.site).toString() },
+    publisher: { '@type': 'Organization', name: 'جیران', logo: { '@type': 'ImageObject', url: new URL('/images/logo.png', Astro.site).toString() } },
+  })} />
+  <div class="article-main">
     <div class="container article-container">
-      <a href="/blog" class="back-link">← بازگشت به بلاگ</a>
+      <a href="/blog/" class="back-link">← بازگشت به بلاگ</a>
       <article>
         <span class="article-tag">{post.data.tag}</span>
         <h1 class="article-title">{post.data.title}</h1>
@@ -29,5 +46,5 @@ const { Content } = await render(post);
         </footer>
       </article>
     </div>
-  </main>
+  </div>
 </Base>

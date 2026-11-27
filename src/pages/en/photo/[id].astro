@@ -36,17 +36,41 @@ const card = await getImage({ src: photo.image, format: 'jpeg', width: CARD_WIDT
 const frames = await viewerData('en');
 const EMPTY_STORY = 'No story yet for this photo.';
 const SUFFIX = ' — Jeyrun photos';
+
+// Two photos share a caption in places; Google flags duplicate titles, so the
+// second and later ones get their number appended.
+const titleOf = (p) => p.title_en || p.title;
+const CLUB = 'From the gallery of Jeyrun, the running, trail and mountain club coached by Salar Piri in Tehran.';
+const ALT_FALLBACK = 'A photo from the Jeyrun gallery';
+const LANG = 'en';
+const sameTitle = photos.filter((p) => titleOf(p) === titleOf(raw));
+const dupIndex = sameTitle.findIndex((p) => p.id === raw.id);
+const baseTitle = photo.title || ALT_FALLBACK;
+const pageTitle = `${baseTitle}${dupIndex > 0 ? ` (${dupIndex + 1})` : ''}${SUFFIX}`;
+const lead = (photo.story || photo.title || '').trim();
+const pageDesc = lead ? `${lead}${/[.!?؟]$/.test(lead) ? '' : '.'} ${CLUB}` : CLUB;
+const imageLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageObject',
+  contentUrl: new URL(card.src, Astro.site).toString(),
+  name: baseTitle,
+  description: photo.story || baseTitle,
+  inLanguage: LANG,
+  creditText: 'Jeyrun',
+  copyrightNotice: 'Jeyrun',
+};
 ---
 <Base
   lang="en"
-  title={`${photo.title || 'Jeyrun gallery'}${SUFFIX}`}
-  description={photo.story || photo.title || 'A photo from the Jeyrun club gallery'}
+  title={pageTitle}
+  description={pageDesc}
   ogImage={card.src}
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(imageLd)} />
   <section class="photo-page">
     <div class="container photo-inner">
       <p class="photo-crumb">
-        <a href="/en/gallery">← Back to gallery</a>
+        <a href="/en/gallery/">← Back to gallery</a>
       </p>
 
       <figure class="photo-hero">
@@ -71,14 +95,14 @@ const SUFFIX = ' — Jeyrun photos';
 
       <nav class="photo-nav">
         <a
-          href={prev ? `/en/photo/${prev}` : '#'}
+          href={prev ? `/en/photo/${prev}/` : '#'}
           class="btn btn-ghost"
           data-photo-prev
           hidden={!prev}
         >← Prev</a>
-        <a href="/en/gallery" class="btn btn-ghost">All photos</a>
+        <a href="/en/gallery/" class="btn btn-ghost">All photos</a>
         <a
-          href={next ? `/en/photo/${next}` : '#'}
+          href={next ? `/en/photo/${next}/` : '#'}
           class="btn btn-ghost"
           data-photo-next
           hidden={!next}
@@ -106,6 +130,12 @@ const SUFFIX = ' — Jeyrun photos';
       if (!img || !frames.length) return;
 
       let at = Math.max(0, frames.findIndex((f) => f.i === startId));
+
+      // Built from the current address rather than a hard-coded prefix: Google
+      // reads string literals in scripts as links and reported the bare
+      // prefix as a 404. Trailing slash, because that is the URL the host serves.
+      const base = location.pathname.replace(/\d+\/?$/, '');
+      const urlOf = (id) => base + id + '/';
 
       // Warm the neighbours so a tap has nothing left to wait for.
       const warm = (i) => {
@@ -148,11 +178,11 @@ const SUFFIX = ' — Jeyrun photos';
         const n = frames[i + 1];
         prevEl.hidden = !p;
         nextEl.hidden = !n;
-        if (p) prevEl.href = '/en/photo/' + p.i;
-        if (n) nextEl.href = '/en/photo/' + n.i;
+        if (p) prevEl.href = urlOf(p.i);
+        if (n) nextEl.href = urlOf(n.i);
 
         document.title = (f.t || 'Jeyrun gallery') + suffix;
-        if (push) history.pushState({ at: i }, '', '/en/photo/' + f.i);
+        if (push) history.pushState({ at: i }, '', urlOf(f.i));
 
         warm(i + 1);
         warm(i - 1);

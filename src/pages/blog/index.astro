@@ -7,6 +7,7 @@ const posts = (await getCollection('blog')).sort(
 );
 ---
 <Base
+  alternate={null}
   title="بلاگ جیران — آموزش دویدن، ماراتن، اولترا و کوهستان"
   description="مقاله‌های آموزشی سالار پیری درباره‌ی دویدن، ماراتن، اولترا، تغذیه، پیشگیری از آسیب و مسیرهای دویدن در تهران."
 >
@@ -24,7 +25,7 @@ const posts = (await getCollection('blog')).sort(
     <div class="container">
       <div class="post-grid">
         {posts.map((post) => (
-          <a class="post-card" href={`/blog/${post.id}`}>
+          <a class="post-card" href={`/blog/${post.id}/`}>
             <span class="post-tag">{post.data.tag}</span>
             <h3>{post.data.title}</h3>
             <p>{post.data.description}</p>
