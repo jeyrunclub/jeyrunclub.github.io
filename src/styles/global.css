@@ -66,16 +66,16 @@
     rgba(224, 10, 46, 0.09) 9px 11px
   );
 
-  --font-display: 'Lalezar', 'Vazirmatn', system-ui, sans-serif;
-  --font-body:    'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-  --font-figure:  'Space Grotesk', ui-monospace, 'Vazirmatn', monospace;
+  --font-display: var(--font-lalezar), var(--font-vazirmatn);
+  --font-body:    var(--font-vazirmatn);
+  --font-figure:  var(--font-space-grotesk), var(--font-vazirmatn);
 }
 
 /* English pages: Lalezar's Latin is decorative, so the display voice
    there is Space Grotesk instead. */
 body.lang-en {
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter);
+  --font-body:    var(--font-inter);
 }
 
 /* Reset */
@@ -523,15 +523,12 @@ ul { margin: 0; padding: 0; list-style: none; }
   color: inherit;
   transition: border-color 0.2s, transform 0.2s;
 }
-.gal-item:hover { border-color: var(--accent); transform: translateY(-2px); }
 .gal-item img {
   width: 100%;
-  aspect-ratio: 4 / 3;
   object-fit: cover;
   display: block;
   transition: transform 0.4s;
 }
-.gal-item:hover img { transform: scale(1.03); }
 .gal-caption {
   padding: 14px 16px 16px;
   display: flex;
@@ -1394,7 +1391,7 @@ body.lang-en .target-when { letter-spacing: 0.12em; }
 /* ---- Reveal on scroll, progressively enhanced ------------------------ */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .section > .container > * { animation: leap-in linear both; animation-timeline: view(); animation-range: entry 2% cover 20%; }
+    .section > .container > :not(.gallery-grid) { animation: leap-in linear both; animation-timeline: view(); animation-range: entry 2% cover 20%; }
   }
 }
 @keyframes leap-in {
@@ -1505,16 +1502,24 @@ body.lang-en .target-when { letter-spacing: 0.12em; }
   background: var(--sand-3);
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
 }
-.gal-item:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--crimson); }
+/* Hover only where there is a pointer: on a phone a tap leaves :hover stuck,
+   so the tile lifted and its photo zoomed every time someone tapped. */
+@media (hover: hover) {
+  .gal-item:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--crimson); }
+  .gal-item:hover img { transform: scale(1.05); }
+}
+/* No aspect-ratio here, on purpose. The browser derives one from the img's
+   width/height attributes, which is what gives each tile its real height
+   before the photograph arrives. Setting `aspect-ratio: auto` threw that
+   away: every tile started 2px tall and the columns rebalanced as each photo
+   loaded, so the gallery shuffled itself on every visit. */
 .gal-item img {
   width: 100%;
   height: auto;
-  aspect-ratio: auto;
   object-fit: contain;
   display: block;
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.gal-item:hover img { transform: scale(1.05); }
 /* break-inside is what keeps a photograph from being sliced down the middle
    at a column boundary. inline-block is belt and braces for the same thing. */
 .gal-item {
@@ -1523,6 +1528,24 @@ body.lang-en .target-when { letter-spacing: 0.12em; }
   margin: 0 0 14px;
   break-inside: avoid;
   -webkit-column-break-inside: avoid;
+}
+
+/* While the script is about to deal (html.js is set in <head>), keep the CSS
+   column order off screen: painting it and then re-dealing into reading order
+   swapped every tile's position in front of the reader. The script adds
+   is-dealt even if it fails, so the grid can never stay hidden. */
+.js .gallery-grid:not(.is-dealt) { visibility: hidden; }
+
+/* Once the script in Base.astro has dealt the tiles into columns in reading
+   order. The grid keeps its `columns` declaration — the script reads it to
+   know how many columns to make — and column-gap spaces the flex columns too. */
+.gallery-grid.is-dealt {
+  display: flex;
+  align-items: flex-start;
+}
+.gal-col {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 /* The caption rides on the photo now; the full story lives on its own page. */

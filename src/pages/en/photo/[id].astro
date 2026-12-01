@@ -48,7 +48,16 @@ const dupIndex = sameTitle.findIndex((p) => p.id === raw.id);
 const baseTitle = photo.title || ALT_FALLBACK;
 const pageTitle = `${baseTitle}${dupIndex > 0 ? ` (${dupIndex + 1})` : ''}${SUFFIX}`;
 const lead = (photo.story || photo.title || '').trim();
-const pageDesc = lead ? `${lead}${/[.!?؟]$/.test(lead) ? '' : '.'} ${CLUB}` : CLUB;
+// The club line goes on only when it still fits: past ~160 characters Google
+// cuts the snippet, and it would cut the photo's own story to keep the boilerplate.
+const CLUB_SHORT = 'From the gallery of Jeyrun Running Club, Tehran.';
+const MAX_DESC = 160;
+const clip = (s) => s.length <= MAX_DESC ? s : s.slice(0, s.lastIndexOf(' ', MAX_DESC - 1)) + '…';
+const sentence = lead && `${lead}${/[.!?؟…]$/.test(lead) ? '' : '.'}`;
+const pageDesc = !lead ? CLUB
+  : sentence.length + 1 + CLUB.length <= MAX_DESC ? `${sentence} ${CLUB}`
+  : sentence.length + 1 + CLUB_SHORT.length <= MAX_DESC ? `${sentence} ${CLUB_SHORT}`
+  : clip(sentence);
 const imageLd = {
   '@context': 'https://schema.org',
   '@type': 'ImageObject',

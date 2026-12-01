@@ -1,5 +1,5 @@
 ---
-import { getImage } from 'astro:assets';
+import { getImage, Font } from 'astro:assets';
 import defaultOgSource from '../assets/gallery/new-img_3475.jpg';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
@@ -60,6 +60,7 @@ const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     <meta name="description" content={desc} />
     {!noindex && <link rel="canonical" href={canonical} />}
@@ -86,9 +87,12 @@ const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#e00a2e" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=Lalezar&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" />
+    {/* Only the body face of the page's own language is preloaded; the rest
+        are @font-face rules the browser fetches only if the page uses them. */}
+    <Font cssVariable="--font-vazirmatn" preload={lang === 'fa' ? [{ subset: 'arabic' }] : false} />
+    <Font cssVariable="--font-lalezar" />
+    <Font cssVariable="--font-space-grotesk" />
+    <Font cssVariable="--font-inter" preload={lang === 'en' ? [{ subset: 'latin' }] : false} />
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-CJDCGQZF02"></script>
@@ -102,11 +106,67 @@ const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
     <slot name="head" />
   </head>
   <body class:list={[`lang-${lang}`]}>
-    <Header lang={lang} />
+    <Header lang={lang} alt={altPath} />
     <main id="top">
       <slot />
     </main>
     <Footer lang={lang} />
+    <script is:inline>
+      // Gallery masonry in reading order. CSS columns fill the first column
+      // top to bottom, then the next, so photo 2 sat under photo 1 and
+      // scrolling revealed the tail of every column rather than the end of
+      // the list. Here each photo goes, in order, into whichever column is
+      // shortest: the first row reads across and later photos land at the
+      // bottom. Heights come from the img width/height attributes, so nothing
+      // waits for a photo to load. Inline so it runs before the first paint;
+      // without it the CSS columns still show every photo.
+      document.querySelectorAll('.gallery-grid').forEach((grid) => {
+        const items = [...grid.querySelectorAll(':scope > .gal-item')];
+        const ratio = (a) => {
+          const img = a.querySelector('img');
+          const w = +img?.getAttribute('width');
+          const h = +img?.getAttribute('height');
+          return w && h ? h / w : 1;
+        };
+        const ratios = items.map(ratio);
+        let dealt = 0;
+
+        const deal = () => {
+          // Same count the CSS `columns: <count> <width>` shorthand would use.
+          const cs = getComputedStyle(grid);
+          const max = parseInt(cs.columnCount, 10) || 1;
+          const min = parseFloat(cs.columnWidth) || 0;
+          const gap = parseFloat(cs.columnGap) || 0;
+          const n = min
+            ? Math.max(1, Math.min(max, Math.floor((grid.clientWidth + gap) / (min + gap))))
+            : max;
+          if (n === dealt) return;
+          dealt = n;
+
+          const cols = Array.from({ length: n }, () => {
+            const c = document.createElement('div');
+            c.className = 'gal-col';
+            return c;
+          });
+          const heights = new Array(n).fill(0);
+          items.forEach((a, i) => {
+            const k = heights.indexOf(Math.min(...heights));
+            cols[k].append(a);
+            heights[k] += ratios[i] + 0.05; // + the tile's bottom margin, roughly
+          });
+          grid.replaceChildren(...cols);
+          grid.classList.add('is-dealt');
+        };
+
+        try {
+          deal();
+          new ResizeObserver(deal).observe(grid);
+        } catch (e) {
+          // CSS hides the grid until it is dealt; never leave it hidden.
+          grid.classList.add('is-dealt');
+        }
+      });
+    </script>
     <script>
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

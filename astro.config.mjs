@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,6 +13,55 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
+  // Fonts are downloaded at build time and served from this site, rather than
+  // linked from fonts.googleapis.com. That was a render-blocking stylesheet on
+  // another origin: two extra connections (googleapis for the CSS, gstatic for
+  // the files) before a phone could draw a word. Self-hosted, the @font-face
+  // rules are inlined, the page's main face is preloaded, and Astro adds a
+  // metrics-matched fallback so text doesn't jump when the real font lands.
+  // All four are variable fonts, so one file per subset covers every weight.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Vazirmatn',
+      cssVariable: '--font-vazirmatn',
+      weights: ['300 800'],
+      styles: ['normal'],
+      subsets: ['arabic', 'latin'],
+      fallbacks: ['Tahoma', 'sans-serif'],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Lalezar',
+      cssVariable: '--font-lalezar',
+      weights: [400],
+      styles: ['normal'],
+      subsets: ['arabic', 'latin'],
+      // Chained onto Vazirmatn in global.css for the Persian glyphs, so
+      // no fallback of its own: an Arial here would catch them first.
+      fallbacks: [],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Space Grotesk',
+      cssVariable: '--font-space-grotesk',
+      weights: ['400 700'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      // Chained onto Vazirmatn in global.css for the Persian glyphs, so
+      // no fallback of its own: an Arial here would catch them first.
+      fallbacks: [],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Inter',
+      cssVariable: '--font-inter',
+      weights: ['400 800'],
+      styles: ['normal'],
+      subsets: ['latin'],
+      fallbacks: ['sans-serif'],
+    },
+  ],
   // The nav links opt in with data-astro-prefetch. They ask for "viewport":
   // the bar holding them is on screen the whole time, so all four destinations
   // are fetched while the member is reading the page they are already on, and
