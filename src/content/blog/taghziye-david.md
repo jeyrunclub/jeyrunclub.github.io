@@ -5,6 +5,8 @@ tag: تغذیه
 date: ۱۵ تیر ۱۴۰۵
 isoDate: 2026-07-06
 readTime: ۹ دقیقه
+heroImage: new-img_3441.jpg
+related: [khab-davande, avvalin-maraton]
 ---
 
 بدن دونده مثل موتور مسابقه است — سوخت اشتباه، هر چقدر هم تمرین کنی، جواب نمی‌گیری.

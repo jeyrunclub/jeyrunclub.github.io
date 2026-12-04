@@ -4,13 +4,10 @@ import Icon from '../../components/Icon.astro';
 import PhotoBand from '../../components/PhotoBand.astro';
 import { Image } from 'astro:assets';
 import { byFile, CARD_WIDTHS, CARD_SIZES, CARD_QUALITY } from '../../lib/gallery.js';
-import targetRaces from '../../data/target-races.json';
-
-// The marathons the team is training for and travels to as a group.
-const targets = targetRaces.races;
+import { targets, upcoming } from '../../lib/races.js';
 
 // Other things on the calendar — camps and home races.
-const upcoming = [
+const trips = [
   { name: 'Damavand ascent', date: '', city: 'Mazandaran, Iran',
     photo: 'new-img_6742.jpg',
     note: "Our annual summit of the Middle East's tallest peak." },
@@ -23,8 +20,8 @@ const heroBand = byFile('group-b.jpg');
 ---
 <Base
   lang="en"
-  title="Races — Jeyrun | Istanbul, Valencia and Dubai Marathons"
-  description="Jeyrun's target races: the Istanbul, Valencia and Dubai marathons — plus the Damavand ascent and Mahan (Kerman)."
+  title="Race Calendar — Marathons and Ultra Trails | Jeyrun"
+  description="Upcoming marathons, half marathons and ultra trails in Türkiye, the UAE and Europe, with dates and distances, plus the races and camps Jeyrun travels to."
 >
   <section class="page-hero">
     <div class="container">
@@ -37,12 +34,13 @@ const heroBand = byFile('group-b.jpg');
     </div>
   </section>
 
+  {targets.length > 0 && (
   <section class="section">
     <div class="container">
       <p class="section-eyebrow">Target races</p>
       <h2>What we are training for</h2>
       <p class="section-sub">
-        The three marathons Jeyrun builds its season around and travels to as a group.
+        The marathons Jeyrun builds its season around and travels to as a group.
         Every member's training plan is written backwards from these dates.
       </p>
       <div class="target-grid">
@@ -62,6 +60,29 @@ const heroBand = byFile('group-b.jpg');
       </p>
     </div>
   </section>
+  )}
+
+  {upcoming.length > 0 && (
+  <section class="section">
+    <div class="container">
+      <p class="section-eyebrow">International races</p>
+      <h2>Race calendar</h2>
+      <p class="section-sub">Races abroad you can train for with Jeyrun. Confirm the date and registration with the organiser before you book travel.</p>
+      <div class="race-list">
+        {upcoming.map((r) => (
+          <article class="race-card">
+            <div class="race-info">
+              <h3>{r.name_en}</h3>
+              <p>{r.city_en}</p>
+              <p class="race-time"><time datetime={r.date}>{r.when_en}</time></p>
+              <p>{r.distances_en}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+  )}
 
   <PhotoBand
     photo={heroBand}
@@ -73,7 +94,7 @@ const heroBand = byFile('group-b.jpg');
     <div class="container">
       <h2>Also on the calendar</h2>
       <div class="trip-grid">
-        {upcoming.map((r) => (
+        {trips.map((r) => (
           <article class="trip-card">
             <a href={`/en/photo/${r.frame.id}/`} class="trip-photo" aria-label={r.frame.title_en || r.frame.title}>
               <Image

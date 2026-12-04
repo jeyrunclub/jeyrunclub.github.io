@@ -5,6 +5,8 @@ tag: اولترا
 date: ۲۵ تیر ۱۴۰۵
 isoDate: 2026-07-16
 readTime: ۵ دقیقه
+heroImage: new-img_2982.jpg
+related: [utmb-chist, avvalin-maraton]
 ---
 
 خیلی‌ها این سه اصطلاح را با هم عوضی می‌گیرند. هرکدام دنیای متفاوتی دارند.

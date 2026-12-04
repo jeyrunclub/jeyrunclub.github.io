@@ -26,12 +26,24 @@ const services = [
 ].map((x) => ({ ...x, frame: byFile(x.photo) }));
 
 const band = byFile('moment-a.jpg');
+
+const servicesLd = {
+  '@context': 'https://schema.org',
+  '@graph': services.map((s) => ({
+    '@type': 'Service',
+    name: s.title,
+    description: s.desc,
+    url: new URL(`/en/services/#${s.id}`, Astro.site).toString(),
+    provider: { '@type': 'SportsClub', name: 'Jeyrun', url: new URL('/en/', Astro.site).toString() },
+  })),
+};
 ---
 <Base
   lang="en"
   title="Services — Jeyrun | Private, Group, Online, Mountain Camps"
   description="Jeyrun services: private and group classes in Tehran, personalized online programs, trail and Damavand summit camps, and race preparation for 5K to marathon."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(servicesLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">Services</p>

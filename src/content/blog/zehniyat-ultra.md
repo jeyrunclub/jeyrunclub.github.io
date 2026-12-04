@@ -5,6 +5,8 @@ tag: ذهن
 date: ۲۰ خرداد ۱۴۰۵
 isoDate: 2026-06-10
 readTime: ۸ دقیقه
+heroImage: new-img_3599.jpg
+related: [ultra-vs-maraton, tamrin-ertefa]
 ---
 
 اولترا با ماراتن یک تفاوت اصلی دارد: **در ماراتن، بدن تصمیم می‌گیرد. در اولترا، ذهن تصمیم می‌گیرد.**

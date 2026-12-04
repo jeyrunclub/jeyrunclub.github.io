@@ -1,4 +1,4 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection, reference, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 const blog = defineCollection({
@@ -10,7 +10,12 @@ const blog = defineCollection({
     date: z.string(),
     isoDate: z.date(),
     readTime: z.string().optional(),
-    heroImage: z.string().optional(),
+    /** File name in src/assets/gallery, used for link previews. */
+    heroImage: z.string(),
+    /** Ids (file names) of the posts suggested at the end. */
+    related: z.array(reference('blog')),
+    /** Set when the post is based on someone else's article. */
+    source: z.object({ name: z.string(), url: z.url() }).optional(),
   }),
 });
 

@@ -10,12 +10,11 @@ import { byFile, photos as galleryPhotos, featured as groupShots, THUMB_WIDTHS, 
 // runners in it rather than the default centre, which cut their legs off.
 import heroPhoto from '../assets/gallery/new-img_8227.jpg';
 import gallery from '../data/gallery.json';
-import targetRaces from '../data/target-races.json';
+import { targets } from '../lib/races.js';
 import stats from '../data/stats.json';
 import memberResults from '../data/member-results.json';
 
 const featured = groupShots;
-const targets = targetRaces.races;
 
 // The five credentials, in the order they carry weight for someone deciding
 // whether to be coached: the three road PBs first, then the two that say this
@@ -219,12 +218,13 @@ const partnerRoutes = [
     </div>
   </section>
   <!-- TARGET RACES -->
+  {targets.length > 0 && (
   <section id="target-races" class="section target-races">
     <div class="container">
       <p class="section-eyebrow">مسابقات هدف</p>
       <h2>برای این مسابقات تمرین می‌کنیم</h2>
       <p class="section-sub">
-        سه ماراتنی که تیم جیران برای‌شان برنامه می‌چیند و گروهی به آن‌ها سفر می‌کند.
+        ماراتن‌هایی که تیم جیران برای‌شان برنامه می‌چیند و گروهی به آن‌ها سفر می‌کند.
       </p>
       <div class="target-grid">
         {targets.map((r, i) => (
@@ -240,6 +240,7 @@ const partnerRoutes = [
       <p style="margin-top: 28px;"><a href="/races/" class="learn-more">همه‌ی مسابقات و اردوها ←</a></p>
     </div>
   </section>
+  )}
 
   {/* One member quote used to sit as a lone card in a three-column grid, in a
       section of its own — a single tile adrift in a band of empty paper. Said

@@ -33,11 +33,23 @@ const services = [
 ].map((s) => ({ ...s, frame: byFile(s.photo) }));
 
 const band = byFile('moment-a.jpg');
+
+const servicesLd = {
+  '@context': 'https://schema.org',
+  '@graph': services.map((s) => ({
+    '@type': 'Service',
+    name: s.title,
+    description: s.desc,
+    url: new URL(`/services/#${s.id}`, Astro.site).toString(),
+    provider: { '@type': 'SportsClub', name: 'جیران', url: new URL('/', Astro.site).toString() },
+  })),
+};
 ---
 <Base
   title="خدمات جیران — کلاس خصوصی، گروهی، آنلاین، اردوی کوهستان"
   description="خدمات باشگاه جیران: کلاس خصوصی و گروهی در تهران، برنامه‌ی آنلاین اختصاصی، اردوهای تریل و صعود دماوند، آمادگی برای مسابقات ۵ تا ماراتن."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(servicesLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">خدمات</p>

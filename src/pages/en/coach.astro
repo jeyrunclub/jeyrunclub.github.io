@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import races from '../../data/races.json';
+import { coachLd } from '../../data/coach.js';
 
 // English-only stats (mirrors src/data/stats.json intent)
 const cards = [
@@ -23,12 +24,15 @@ const cards = [
 const raceLabels: Record<string, string> = {
   // Persian → English rough mapping for race notes
 };
+
+const personLd = coachLd('en', Astro.site);
 ---
 <Base
   lang="en"
   title="Salar Piri — Endurance & Ultra Coach | Jeyrun"
   description="Salar Piri, founder and head coach of Jeyrun. 2:34:53 marathon PR, 7:39:59 100km PR, UTMB best score 739, ITRA rank #9 in Iran."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(personLd)} />
   <section class="hero coach-hero">
     <div class="hero-bg" aria-hidden="true"></div>
     <div class="container hero-inner">
@@ -43,7 +47,7 @@ const raceLabels: Record<string, string> = {
         </ul>
       </div>
       <div class="hero-portrait" aria-hidden="true">
-        <div class="portrait-frame"><img src="/images/salar-hero.jpg" alt="Salar Piri" /></div>
+        <div class="portrait-frame"><img src="/images/salar-hero.jpg" alt="Salar Piri" width="640" height="640" /></div>
       </div>
     </div>
   </section>

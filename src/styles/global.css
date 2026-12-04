@@ -739,7 +739,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.post-card h3 {
+.post-card :is(h2, h3) {
   font-size: 1.2rem;
   margin: 10px 0 12px;
   line-height: 1.4;
@@ -808,6 +808,10 @@ ul { margin: 0; padding: 0; list-style: none; }
   text-align: center;
 }
 .article-footer .btn { margin-top: 10px; }
+.article-source { margin-top: 32px; color: var(--muted); font-size: 0.9rem; }
+.article-source a { text-decoration: underline; }
+.article-related { margin-top: 56px; }
+.article-related h2 { margin-bottom: 20px; font-size: 1.45rem; }
 
 /* ---------- Page-hero (subpages) ---------- */
 .page-hero {

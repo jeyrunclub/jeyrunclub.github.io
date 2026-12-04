@@ -5,6 +5,8 @@ tag: تجهیزات
 date: ۳۰ خرداد ۱۴۰۵
 isoDate: 2026-06-20
 readTime: ۷ دقیقه
+heroImage: new-img_4122.jpg
+related: [pishgiri-asib, masirhaye-tehran]
 ---
 
 اگر یک چیز را برای هدیه به دونده بدهی، **بگذار یک کفش خوب باشد**. کفش اشتباه نه‌فقط پیشرفت را کند می‌کند، بلکه آسیب می‌آورد.

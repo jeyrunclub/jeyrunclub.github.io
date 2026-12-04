@@ -1,8 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getCollection } from 'astro:content';
-
-import { render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import { getCollection, getEntries, render } from 'astro:content';
+import { byFile, SHARE_CARD } from '../../lib/gallery.js';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -11,11 +11,19 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
+const card = await getImage({ src: byFile(post.data.heroImage).image, ...SHARE_CARD });
+const related = await getEntries(post.data.related);
+const { source } = post.data;
+// Posts based on another publisher's article are the club's, not Salar's own.
+const author = source
+  ? { '@type': 'Organization', name: 'جیران', url: new URL('/', Astro.site).toString() }
+  : { '@type': 'Person', name: 'سالار پیری', alternateName: 'Salar Piri', url: new URL('/coach/', Astro.site).toString() };
 ---
 <Base
   title={`${post.data.title} — بلاگ جیران`}
   description={post.data.description}
   alternate={null}
+  ogImage={card.src}
   ogType="article"
   publishedTime={post.data.isoDate}
 >
@@ -27,7 +35,9 @@ const { Content } = await render(post);
     datePublished: post.data.isoDate.toISOString(),
     inLanguage: 'fa',
     mainEntityOfPage: new URL(`/blog/${post.id}/`, Astro.site).toString(),
-    author: { '@type': 'Person', name: 'سالار پیری', alternateName: 'Salar Piri', url: new URL('/coach/', Astro.site).toString() },
+    image: new URL(card.src, Astro.site).toString(),
+    author,
+    ...(source && { isBasedOn: source.url }),
     publisher: { '@type': 'Organization', name: 'جیران', logo: { '@type': 'ImageObject', url: new URL('/images/logo.png', Astro.site).toString() } },
   })} />
   <div class="article-main">
@@ -40,11 +50,28 @@ const { Content } = await render(post);
         <div class="article-content">
           <Content />
         </div>
+        {source && (
+          <p class="article-source">
+            بر اساس مقاله‌ای از <a href={source.url} target="_blank" rel="noopener">{source.name}</a>
+          </p>
+        )}
         <footer class="article-footer">
           <p>می‌خواهی با سالار تمرین کنی؟</p>
           <a href="https://wa.me/989128889975" target="_blank" rel="noopener" class="btn btn-primary">پیام در واتساپ</a>
         </footer>
       </article>
+      <aside class="article-related">
+        <h2>بیشتر بخوان</h2>
+        <div class="post-grid">
+          {related.map((p) => (
+            <a class="post-card" href={`/blog/${p.id}/`}>
+              <span class="post-tag">{p.data.tag}</span>
+              <h3>{p.data.title}</h3>
+              <p>{p.data.description}</p>
+            </a>
+          ))}
+        </div>
+      </aside>
     </div>
   </div>
 </Base>

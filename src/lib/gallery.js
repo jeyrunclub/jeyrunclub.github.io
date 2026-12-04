@@ -118,6 +118,9 @@ export const THUMB_QUALITY = 62;
 export const FULL_WIDTHS = [640, 1100];
 export const FULL_QUALITY = 72;
 
+// Link previews crop to this shape; a page that isn't about one photo uses it.
+export const SHARE_CARD = { format: 'jpeg', width: 1200, height: 630, fit: 'cover', quality: 72 };
+
 // Social cards are rendered small by every network; 900px is ample.
 export const CARD_WIDTH = 900;
 export const CARD_QUALITY = 68;

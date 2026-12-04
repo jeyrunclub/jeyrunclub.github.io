@@ -4,13 +4,10 @@ import Icon from '../components/Icon.astro';
 import PhotoBand from '../components/PhotoBand.astro';
 import { Image } from 'astro:assets';
 import { byFile, CARD_WIDTHS, CARD_SIZES, CARD_QUALITY } from '../lib/gallery.js';
-import targetRaces from '../data/target-races.json';
-
-// The marathons the team is training for and travels to as a group.
-const targets = targetRaces.races;
+import { targets, upcoming } from '../lib/races.js';
 
 // Other things on the calendar — camps and home races.
-const upcoming = [
+const trips = [
   { name: 'صعود دماوند', date: '', city: 'مازندران، ایران',
     photo: 'new-img_6742.jpg',
     note: 'اردوی سالانه‌ی صعود بلندترین قله‌ی خاورمیانه.' },
@@ -23,8 +20,8 @@ const upcoming = [
 const heroBand = byFile('group-b.jpg');
 ---
 <Base
-  title="مسابقات جیران — ماراتن استانبول، والنسیا، دبی"
-  description="مسابقات هدف تیم جیران: ماراتن استانبول، ماراتن والنسیا و ماراتن دبی — به همراه اردوی دماوند و ماهان کرمان."
+  title="تقویم مسابقات دو، ماراتن و تریل — جیران"
+  description="تاریخ و مسافت ماراتن‌ها، نیمه‌ماراتن‌ها و اولترا تریل‌های پیش رو در ترکیه، امارات و اروپا، به همراه مسابقات هدف و اردوهای تیم جیران."
 >
   <section class="page-hero">
     <div class="container">
@@ -37,12 +34,13 @@ const heroBand = byFile('group-b.jpg');
     </div>
   </section>
 
+  {targets.length > 0 && (
   <section class="section">
     <div class="container">
       <p class="section-eyebrow">مسابقات هدف</p>
       <h2>برای این مسابقات تمرین می‌کنیم</h2>
       <p class="section-sub">
-        سه ماراتنی که تیم جیران برای‌شان برنامه می‌چیند و گروهی به آن‌ها سفر می‌کند.
+        ماراتن‌هایی که تیم جیران برای‌شان برنامه می‌چیند و گروهی به آن‌ها سفر می‌کند.
         برنامه‌ی تمرینی هر عضو روی تاریخ همین مسابقه‌ها بسته می‌شود.
       </p>
       <div class="target-grid">
@@ -62,6 +60,29 @@ const heroBand = byFile('group-b.jpg');
       </p>
     </div>
   </section>
+  )}
+
+  {upcoming.length > 0 && (
+  <section class="section">
+    <div class="container">
+      <p class="section-eyebrow">مسابقات بین‌المللی</p>
+      <h2>تقویم مسابقات پیش رو</h2>
+      <p class="section-sub">مسابقه‌های خارج از ایران که می‌توانی با جیران برایشان آماده شوی. پیش از خرید بلیت، تاریخ و ثبت‌نام را از برگزارکننده بپرس.</p>
+      <div class="race-list">
+        {upcoming.map((r) => (
+          <article class="race-card">
+            <div class="race-info">
+              <h3>{r.name}</h3>
+              <p>{r.city}</p>
+              <p class="race-time"><time datetime={r.date}>{r.when}</time></p>
+              <p>{r.distances}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+  )}
 
   <PhotoBand
     photo={heroBand}
@@ -76,7 +97,7 @@ const heroBand = byFile('group-b.jpg');
           these use the photo card the services page uses: at two across they
           fill the width, and each one shows the place it is talking about. */}
       <div class="trip-grid">
-        {upcoming.map((r) => (
+        {trips.map((r) => (
           <article class="trip-card">
             <a href={`/photo/${r.frame.id}/`} class="trip-photo" aria-label={r.frame.title}>
               <Image

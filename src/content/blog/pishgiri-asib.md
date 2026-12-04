@@ -5,6 +5,8 @@ tag: سلامت
 date: ۱۰ تیر ۱۴۰۵
 isoDate: 2026-07-01
 readTime: ۸ دقیقه
+heroImage: new-img_2412.jpg
+related: [tamrin-ghodrati, khab-davande]
 ---
 
 آسیب بزرگ‌ترین دشمن پیشرفت دونده است. بیشتر آسیب‌ها **قابل پیشگیری** هستند — اگر بدانی چرا می‌آیند.

@@ -1,0 +1,20 @@
+{
+  "note": "International races open to club runners, from the yasrise.com events calendar (checked 2026-12-04). Distances in km; relays and team events left out. Past races drop off the page at the next build.",
+  "races": [
+    { "date": "2027-01-17", "name": "ماراتن دبی", "name_en": "Dubai Marathon", "city": "دبی، امارات", "city_en": "Dubai, UAE", "km": [4, 10, 42.2] },
+    { "date": "2027-01-24", "name": "نیمه‌ماراتن برج تو برج", "name_en": "Burj2Burj Half Marathon", "city": "دبی، امارات", "city_en": "Dubai, UAE", "km": [21.1] },
+    { "date": "2027-01-30", "name": "نیمه‌ماراتن رأس‌الخیمه", "name_en": "Ras Al Khaimah Half Marathon", "city": "رأس‌الخیمه، امارات", "city_en": "Ras Al Khaimah, UAE", "km": [2, 5, 10, 21.1] },
+    { "date": "2027-02-21", "name": "نیمه‌ماراتن ناپولی", "name_en": "Napoli City Half Marathon", "city": "ناپولی، ایتالیا", "city_en": "Naples, Italy", "km": [21.1] },
+    { "date": "2027-03-27", "name": "اولترا ماراتن افسس", "name_en": "Ephesus Ultra Marathon", "city": "ازمیر، ترکیه", "city_en": "Izmir, Türkiye", "km": [6.6, 12, 27, 42, 61, 120] },
+    { "date": "2027-04-04", "name": "ماراتن رانتالیا", "name_en": "Runtalya Marathon", "city": "آنتالیا، ترکیه", "city_en": "Antalya, Türkiye", "km": [5, 10, 21.1, 42.2] },
+    { "date": "2027-04-18", "name": "نیمه‌ماراتن استانبول", "name_en": "Istanbul Half Marathon", "city": "استانبول، ترکیه", "city_en": "Istanbul, Türkiye", "km": [10, 21.1] },
+    { "date": "2027-05-02", "name": "ماراتن پراگ", "name_en": "Prague Marathon", "city": "پراگ، جمهوری چک", "city_en": "Prague, Czechia", "km": [42.2] },
+    { "date": "2027-06-04", "name": "اولتراکس هوخ‌کونیگ", "name_en": "Hochkönig Ultraks", "city": "ماریا آلم، اتریش", "city_en": "Maria Alm, Austria", "km": [5.9, 10, 20.5, 30.7, 34, 48, 71.5] },
+    { "date": "2027-06-12", "name": "اولترا ماراتن ساپانجا", "name_en": "Sapanca Ultra Marathon", "city": "ساکاریا، ترکیه", "city_en": "Sakarya, Türkiye", "km": [5, 14, 22, 40, 55] },
+    { "date": "2027-07-17", "name": "اولترا تریل اولوداغ پریمیوم", "name_en": "Uludağ Premium Ultra Trail", "city": "بورسا، ترکیه", "city_en": "Bursa, Türkiye", "km": [6, 16, 30, 42, 70] },
+    { "date": "2027-07-23", "name": "اولترا تریل گروس‌گلاکنر", "name_en": "Grossglockner Ultra Trail", "city": "کاپرون، اتریش", "city_en": "Kaprun, Austria", "km": [16, 37, 57, 84, 110] },
+    { "date": "2027-09-11", "name": "کاچکار بای یوتی‌ام‌بی", "name_en": "Kaçkar by UTMB", "city": "کاچکار، ترکیه", "city_en": "Kaçkar, Türkiye", "km": [4, 20, 44, 82] },
+    { "date": "2027-10-03", "name": "نیمه‌ماراتن بدروم", "name_en": "Bodrum Half Marathon", "city": "بدروم، ترکیه", "city_en": "Bodrum, Türkiye", "km": [5, 10, 21.1] },
+    { "date": "2027-10-16", "name": "اولترا تریل کاپادوکیا", "name_en": "Cappadocia Ultra Trail", "city": "اورگوپ، ترکیه", "city_en": "Ürgüp, Türkiye", "km": [14, 38, 63, 119] }
+  ]
+}

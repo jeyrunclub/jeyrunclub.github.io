@@ -5,6 +5,8 @@ tag: مسابقات
 date: ۲۰ تیر ۱۴۰۵
 isoDate: 2026-07-11
 readTime: ۷ دقیقه
+heroImage: new-img_3475.jpg
+related: [ultra-vs-maraton, zehniyat-ultra]
 ---
 
 اگر جدی وارد دنیای اولترا شوی، دو کلمه بارها به گوشت می‌خورد: **UTMB** و **ITRA**. این دو چه هستند و چطور کار می‌کنند؟

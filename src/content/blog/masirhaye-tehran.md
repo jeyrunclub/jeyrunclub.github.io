@@ -5,6 +5,8 @@ tag: تهران
 date: ۵ تیر ۱۴۰۵
 isoDate: 2026-06-26
 readTime: ۶ دقیقه
+heroImage: new-img_2334.jpg
+related: [tamrin-ertefa, tamrin-zemestan]
 ---
 
 تهران با همه‌ی مشکلاتش، برای دونده‌ها چند نقطه‌ی طلایی دارد. اینجا فهرست جاهایی است که تیم جیران تمرین می‌کند.
