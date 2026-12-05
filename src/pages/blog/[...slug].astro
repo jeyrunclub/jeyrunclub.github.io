@@ -24,6 +24,8 @@ const author = source
   description={post.data.description}
   alternate={null}
   ogImage={card.src}
+  ogImageAlt={post.data.title}
+  crumb={post.data.title}
   ogType="article"
   publishedTime={post.data.isoDate}
 >
@@ -33,6 +35,7 @@ const author = source
     headline: post.data.title,
     description: post.data.description,
     datePublished: post.data.isoDate.toISOString(),
+    dateModified: (post.data.updated ?? post.data.isoDate).toISOString(),
     inLanguage: 'fa',
     mainEntityOfPage: new URL(`/blog/${post.id}/`, Astro.site).toString(),
     image: new URL(card.src, Astro.site).toString(),

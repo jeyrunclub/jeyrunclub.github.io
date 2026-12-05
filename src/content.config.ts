@@ -9,6 +9,8 @@ const blog = defineCollection({
     tag: z.string(),
     date: z.string(),
     isoDate: z.date(),
+    /** Set when a post is meaningfully revised; feeds dateModified and the sitemap's lastmod. */
+    updated: z.date().optional(),
     readTime: z.string().optional(),
     /** File name in src/assets/gallery, used for link previews. */
     heroImage: z.string(),

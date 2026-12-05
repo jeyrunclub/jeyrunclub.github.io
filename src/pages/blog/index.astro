@@ -5,12 +5,29 @@ import { getCollection } from 'astro:content';
 const posts = (await getCollection('blog')).sort(
   (a, b) => b.data.isoDate.valueOf() - a.data.isoDate.valueOf()
 );
+import { clubRef, abs } from '../../lib/schema.js';
+const blogLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'بلاگ جیران',
+  url: abs('/blog/'),
+  inLanguage: 'fa',
+  publisher: clubRef('fa'),
+  blogPost: posts.map((p) => ({
+    '@type': 'BlogPosting',
+    headline: p.data.title,
+    url: abs(`/blog/${p.id}/`),
+    datePublished: p.data.isoDate.toISOString(),
+    dateModified: (p.data.updated ?? p.data.isoDate).toISOString(),
+  })),
+};
 ---
 <Base
   alternate={null}
   title="بلاگ جیران — آموزش دویدن، ماراتن، اولترا و کوهستان"
   description="مقاله‌های آموزشی سالار پیری درباره‌ی دویدن، ماراتن، اولترا، تغذیه، پیشگیری از آسیب و مسیرهای دویدن در تهران."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(blogLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">بلاگ جیران</p>

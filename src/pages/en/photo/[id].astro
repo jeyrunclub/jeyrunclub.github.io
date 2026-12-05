@@ -74,6 +74,10 @@ const imageLd = {
   title={pageTitle}
   description={pageDesc}
   ogImage={card.src}
+  ogImageWidth={Number(card.attributes.width)}
+  ogImageHeight={Number(card.attributes.height)}
+  ogImageAlt={baseTitle}
+  crumb={baseTitle}
 >
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(imageLd)} />
   <section class="photo-page">

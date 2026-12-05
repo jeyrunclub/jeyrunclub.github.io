@@ -17,12 +17,19 @@ const trips = [
 ].map((r) => ({ ...r, frame: byFile(r.photo) }));
 
 const heroBand = byFile('group-b.jpg');
+import { raceEvents, abs } from '../../lib/schema.js';
+const racesLd = {
+  '@context': 'https://schema.org',
+  ...raceEvents(upcoming, 'en'),
+  url: abs('/en/races/'),
+};
 ---
 <Base
   lang="en"
   title="Race Calendar — Marathons and Ultra Trails | Jeyrun"
   description="Upcoming marathons, half marathons and ultra trails in Türkiye, the UAE and Europe, with dates and distances, plus the races and camps Jeyrun travels to."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(racesLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">Races</p>

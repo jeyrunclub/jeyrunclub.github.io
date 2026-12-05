@@ -34,12 +34,22 @@ const eventBullets = [
   'Brand presence at every visible touch-point, plus media coverage (photo, video, Instagram)',
   'Post-event report: participant numbers, media reach, content assets',
 ];
+import { clubRef, abs } from '../../lib/schema.js';
+const partnersLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Service', name: 'Athlete sponsorship', description: 'Brand partnerships with endurance runner and coach Salar Piri: logo on race kit, content and field-testing of products.', url: abs('/en/partners/#sponsorship'), provider: clubRef('en') },
+    { '@type': 'Service', name: 'Race pacing', description: 'Salar runs beside you at a steady pace to bring you in on your target time.', url: abs('/en/partners/#pacing'), provider: clubRef('en') },
+    { '@type': 'Service', name: 'Brand events', description: 'Running, trail and mountain events designed and run for your brand.', url: abs('/en/partners/#events'), provider: clubRef('en') },
+  ],
+};
 ---
 <Base
   lang="en"
   title="Partner with Jeyrun — Sponsorship, Pacing & Brand Events"
   description="Brand partnerships with Salar Piri and Jeyrun Running Club: athlete sponsorship, race pacing to your target time, and running or mountain events for your brand."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(partnersLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">Sponsorship &amp; Partnerships</p>

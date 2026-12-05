@@ -4,7 +4,7 @@ import defaultOgSource from '../assets/gallery/new-img_3475.jpg';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { withSlash } from '../i18n/nav';
+import { withSlash, nav } from '../i18n/nav';
 import { SHARE_CARD } from '../lib/gallery.js';
 
 export interface Props {
@@ -12,6 +12,16 @@ export interface Props {
   description?: string;
   /** Absolute-from-root path. Leave unset for the club's default card image. */
   ogImage?: string;
+  /** Pixel size of ogImage. Leave unset when it was made with SHARE_CARD. */
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  /** What the card image shows. Defaults to the page title. */
+  ogImageAlt?: string;
+  /**
+   * The last breadcrumb, for pages below a section (a post, a photo). Defaults
+   * to the title, which usually carries a " — Jeyrun" suffix, so pass it.
+   */
+  crumb?: string;
   lang?: 'fa' | 'en';
   /**
    * Path of this page in the other language. Leave unset to use the mirrored
@@ -26,12 +36,14 @@ export interface Props {
   noindex?: boolean;
 }
 
-const { title, description, ogImage, lang = 'fa', alternate, ogType = 'website', publishedTime, noindex = false } = Astro.props;
+const { title, description, ogImage, ogImageWidth, ogImageHeight, ogImageAlt, crumb, lang = 'fa', alternate, ogType = 'website', publishedTime, noindex = false } = Astro.props;
 
 // Social crawlers are unreliable with AVIF/WebP, so the card image is always a
 // plain JPEG at the size the major networks ask for.
 const defaultOg = await getImage({ src: defaultOgSource, ...SHARE_CARD });
 const ogSrc = ogImage ?? defaultOg.src;
+const ogWidth = ogImageWidth ?? SHARE_CARD.width;
+const ogHeight = ogImageHeight ?? SHARE_CARD.height;
 
 const defaultDesc = {
   fa: 'باشگاه دویدن، تریل و کوهستان جیران — از اولین قدم تا خط پایان ماراتن و قله دماوند، کنار تو هستیم.',
@@ -53,6 +65,24 @@ const altPath = alternate === undefined ? mirrored : alternate;
 const altUrl = altPath ? new URL(altPath, Astro.site).toString() : null;
 const faUrl = lang === 'fa' ? canonical : altUrl;
 const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
+
+// Breadcrumbs from the path: home, the section the nav names, then the page
+// itself when it sits below one. Photos live under the gallery in the nav,
+// though their URLs are /photo/<id>/.
+const labels = nav[lang] as Record<string, string>;
+const segments = clean.replace(/^\/en(?=\/|$)/, '').split('/').filter(Boolean);
+const section = segments[0] === 'photo' ? 'gallery' : segments[0];
+const sectionPath = (lang === 'en' ? '/en/' : '/') + (section ? `${section}/` : '');
+const crumbs = !section || noindex || !labels[section] ? [] : [
+  { name: labels.home, url: new URL(lang === 'en' ? '/en/' : '/', Astro.site).toString() },
+  { name: labels[section], url: new URL(sectionPath, Astro.site).toString() },
+  ...(segments.length > 1 ? [{ name: crumb ?? title, url: canonical }] : []),
+];
+const breadcrumbLd = crumbs.length && {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url })),
+};
 ---
 <!DOCTYPE html>
 <html lang={lang} dir={dir}>
@@ -80,6 +110,9 @@ const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
     <meta property="og:title" content={title} />
     <meta property="og:description" content={desc} />
     <meta property="og:image" content={new URL(ogSrc, Astro.site).toString()} />
+    <meta property="og:image:width" content={String(ogWidth)} />
+    <meta property="og:image:height" content={String(ogHeight)} />
+    <meta property="og:image:alt" content={ogImageAlt ?? title} />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="icon" type="image/png" href="/images/favicon.png" />
@@ -102,6 +135,7 @@ const siteName = lang === 'fa' ? 'جیران' : 'Jeyrun';
       gtag('config', 'G-CJDCGQZF02');
     </script>
 
+    {breadcrumbLd && <script type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />}
     <slot name="head" />
   </head>
   <body class:list={[`lang-${lang}`]}>

@@ -18,11 +18,18 @@ const trips = [
 
 // The team under Damavand, the whole reason the travel races exist.
 const heroBand = byFile('group-b.jpg');
+import { raceEvents, abs } from '../lib/schema.js';
+const racesLd = {
+  '@context': 'https://schema.org',
+  ...raceEvents(upcoming, 'fa'),
+  url: abs('/races/'),
+};
 ---
 <Base
   title="تقویم مسابقات دو، ماراتن و تریل — جیران"
   description="تاریخ و مسافت ماراتن‌ها، نیمه‌ماراتن‌ها و اولترا تریل‌های پیش رو در ترکیه، امارات و اروپا، به همراه مسابقات هدف و اردوهای تیم جیران."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(racesLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">مسابقات</p>

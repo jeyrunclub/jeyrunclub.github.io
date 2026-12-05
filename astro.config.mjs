@@ -3,11 +3,33 @@ import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
+import { readdirSync, readFileSync } from 'node:fs';
+
+// lastmod for the blog, read from each post's front matter (`updated`, else
+// `isoDate`). Only pages with a date someone actually set get one: a lastmod
+// stamped with the build time on every page teaches Google to ignore it.
+const BLOG = './src/content/blog';
+const postDates = Object.fromEntries(
+  readdirSync(BLOG).filter((f) => f.endsWith('.md')).map((f) => {
+    const fm = readFileSync(`${BLOG}/${f}`, 'utf8').split('---')[1] ?? '';
+    const field = (k) => fm.match(new RegExp(`^${k}:\\s*(\\S+)`, 'm'))?.[1];
+    return [f.replace(/\.md$/, ''), field('updated') ?? field('isoDate')];
+  }).filter(([, d]) => d),
+);
+const newestPost = Object.values(postDates).sort().at(-1);
 
 export default defineConfig({
   site: 'https://jeyrun.com',
   integrations: [
-    sitemap({ filter: (page) => !page.includes('/app') }),
+    sitemap({
+      filter: (page) => !page.includes('/app'),
+      serialize(item) {
+        const slug = item.url.match(/\/blog\/([^/]+)\/$/)?.[1];
+        const date = slug ? postDates[slug] : item.url.endsWith('/blog/') ? newestPost : undefined;
+        if (date) item.lastmod = new Date(date).toISOString();
+        return item;
+      },
+    }),
     react(),
   ],
   vite: {

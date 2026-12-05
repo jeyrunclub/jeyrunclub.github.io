@@ -12,11 +12,22 @@ import { ordered, THUMB_WIDTHS, THUMB_QUALITY, GRID_SIZES } from '../lib/gallery
 // bottom. Rendering the lot removes the problem rather than managing it —
 // and costs nothing, because every image below the fold is lazy.
 const photos = ordered;
+import { clubRef, abs } from '../lib/schema.js';
+const galleryLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageGallery',
+  name: 'لحظه‌های جیران',
+  url: abs('/gallery/'),
+  inLanguage: 'fa',
+  about: clubRef('fa'),
+  hasPart: photos.map((p) => ({ '@type': 'WebPage', url: abs(`/photo/${p.id}/`), name: p.title || undefined })),
+};
 ---
 <Base
   title="گالری جیران — عکس‌های تمرین، مسابقه و کوهستان"
   description="گالری تصاویر باشگاه جیران — لحظات تمرین، مسابقات، اردوهای کوهستان و صعودها."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(galleryLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">گالری</p>

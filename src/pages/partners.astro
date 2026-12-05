@@ -37,11 +37,21 @@ const eventBullets = [
   'حضور برند در نقاط دیداری رویداد و پوشش رسانه‌ای (عکس، ویدیو، اینستاگرام)',
   'گزارش پس از رویداد: تعداد شرکت‌کنندگان، بازتاب رسانه‌ای، محتوای تولیدشده',
 ];
+import { clubRef, abs } from '../lib/schema.js';
+const partnersLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Service', name: 'اسپانسرینگ ورزشکار', description: 'همکاری برندها با سالار پیری، دونده و مربی استقامت: لوگو روی لباس مسابقه، تولید محتوا و تست میدانی محصول.', url: abs('/partners/#sponsorship'), provider: clubRef('fa') },
+    { '@type': 'Service', name: 'پیسینگ مسابقه', description: 'سالار کنار تو می\u200cدود و با pace ثابت تا رسیدن به زمان هدف همراهت است.', url: abs('/partners/#pacing'), provider: clubRef('fa') },
+    { '@type': 'Service', name: 'ایونت برند', description: 'طراحی و اجرای ایونت دو، تریل و کوهستان برای برندها.', url: abs('/partners/#events'), provider: clubRef('fa') },
+  ],
+};
 ---
 <Base
   title="همکاری با سالار و جیران — اسپانسرینگ، پیسینگ و ایونت برند"
   description="همکاری برندها با سالار پیری و باشگاه جیران: اسپانسرینگ ورزشکار، پیسینگ مسابقه برای رسیدن به رکورد، و طراحی و اجرای ایونت دو، تریل و کوهستان برای برند شما."
 >
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(partnersLd)} />
   <section class="page-hero">
     <div class="container">
       <p class="section-eyebrow">Sponsorship &amp; Partnerships</p>
