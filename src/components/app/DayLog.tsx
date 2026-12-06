@@ -22,6 +22,9 @@ import {
 } from '../../lib/outbox.js';
 import { PhotoGrid, PhotoViewer } from './PhotoViewer';
 import { LogDetails, type Details } from './LogDetails';
+import { PainQuestion, SkipQuestion, NotePrivacy, type Pain, type Skip } from './CheckIn';
+import { writeDayLog, writeCheckin } from '../../lib/outbox.js';
+import { today as todayIso } from '../../lib/plan.js';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
@@ -38,6 +41,12 @@ export type Log = {
   duration_s?: number | null;
   effort?: number | null;
   feeling?: number | null;
+  /** The private half, only ever present for the runner and the coach. */
+  private_note?: string | null;
+  pain_areas?: string[] | null;
+  pain_level?: number | null;
+  skip_reason?: string | null;
+  skip_note?: string | null;
   /** Changed on this phone and not yet sent. */
   queued?: boolean;
 };
@@ -83,7 +92,10 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   const done = !!log?.done;
   const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
 
-  const [note, setNote] = useState(log?.note || '');
+  const [note, setNote] = useState(log?.note || log?.private_note || '');
+  const [notePrivate, setNotePrivate] = useState(!log?.note && !!log?.private_note);
+  const [pain, setPain] = useState<Pain>(() => toPain(log));
+  const [skip, setSkip] = useState<Skip>(() => toSkip(log));
   const [details, setDetails] = useState<Details>(() => toDetails(log));
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState<'' | 'done' | 'note' | 'photo'>('');
@@ -94,7 +106,13 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Reset the draft when the day changes under us
-  useEffect(() => { setNote(log?.note || ''); setError(null); }, [day, log?.note]);
+  useEffect(() => {
+    setNote(log?.note || log?.private_note || '');
+    setNotePrivate(!log?.note && !!log?.private_note);
+    setError(null);
+  }, [day, log?.note, log?.private_note]);
+  useEffect(() => { setPain(toPain(log)); setSkip(toSkip(log)); },
+    [day, log?.pain_level, (log?.pain_areas || []).join(','), log?.skip_reason, log?.skip_note]);
   useEffect(() => { setDetails(toDetails(log)); },
     [day, log?.distance_km, log?.duration_s, log?.effort, log?.feeling]);
   useEffect(() => { setShowDetails(false); }, [day]);
@@ -134,7 +152,51 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   const draft = fromDetails(details);
   const detailsDirty = JSON.stringify(saved) !== JSON.stringify(draft);
   const hasDetails = Object.values(saved).some((v) => v !== null);
-  const noteDirty = note.trim() !== (log?.note || '').trim() || detailsDirty;
+  // The note goes to one of two places: the public log, or the private half.
+  const publicNote = notePrivate ? null : (note.trim() || null);
+  const privateNote = notePrivate ? (note.trim() || null) : null;
+  const logDirty = publicNote !== ((log?.note || '').trim() || null) || detailsDirty;
+  const checkin = {
+    private_note: privateNote,
+    pain_areas: pain.has && pain.areas.length ? pain.areas : null,
+    pain_level: pain.has ? (pain.level || 1) : null,
+    skip_reason: !done ? skip.reason : null,
+    skip_note: !done && skip.reason ? (skip.note.trim() || null) : null,
+  };
+  const savedCheckin = {
+    private_note: (log?.private_note || '').trim() || null,
+    pain_areas: log?.pain_areas?.length ? log.pain_areas : null,
+    pain_level: log?.pain_level ?? null,
+    skip_reason: log?.skip_reason ?? null,
+    skip_note: log?.skip_note ?? null,
+  };
+  const checkinDirty = JSON.stringify(checkin) !== JSON.stringify(savedCheckin);
+  const noteDirty = logDirty || checkinDirty;
+  const isPastOrToday = day <= todayIso();
+
+  // One save for everything typed or tapped below the tick.
+  async function saveAll() {
+    setBusy('note');
+    setError(null);
+    let next: Log = { ...(log || { done: false, note: null }), day, photos };
+    let id = log?.id;
+    let queued = false;
+    if (logDirty) {
+      const r = await writeDayLog(studentId, day, { note: publicNote, ...draft });
+      if (r.error) { setBusy(''); setError('ذخیره نشد. دوباره تلاش کن.'); return; }
+      if (r.data) { next = { ...next, ...r.data, day }; id = r.data.id; }
+      else { next = { ...next, note: publicNote, ...draft }; queued = true; }
+    }
+    if (checkinDirty) {
+      const c = await writeCheckin(studentId, day, id, checkin);
+      if (c.error) { setBusy(''); setError('ذخیره نشد. دوباره تلاش کن.'); return; }
+      if (c.logId) next.id = c.logId;
+      queued = queued || c.queued;
+    }
+    next = { ...next, ...checkin, queued };
+    setBusy('');
+    onChange(day, next);
+  }
 
   async function write(fields: Partial<Log>, kind: 'done' | 'note') {
     setBusy(kind);
@@ -147,11 +209,7 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
       const { data, error: err } = await saveDayLog(supabase, studentId, day, fields);
       setBusy('');
       if (!err) {
-        onChange(day, {
-          id: data?.id, day, done: data?.done ?? false, note: data?.note ?? null, photos: data?.photos || [],
-          distance_km: data?.distance_km ?? null, duration_s: data?.duration_s ?? null,
-          effort: data?.effort ?? null, feeling: data?.feeling ?? null,
-        });
+        onChange(day, { ...(log || {}), ...data, day, done: data?.done ?? false, photos: data?.photos || [] });
         return true;
       }
       if (!looksOffline(err)) { setError('ذخیره نشد. دوباره تلاش کن.'); return false; }
@@ -278,21 +336,39 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
         )
       )}
 
+      {/* Did it hurt — after a session that happened. */}
+      {done && (
+        <div className="mt-3">
+          <PainQuestion value={pain} onChange={setPain} />
+        </div>
+      )}
+
+      {/* Why not — for a session that should have happened and did not. */}
+      {!done && isPastOrToday && (
+        <div className="mt-3">
+          <SkipQuestion value={skip} onChange={setSkip} />
+        </div>
+      )}
+
       {/* How it went */}
       <div className="mt-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-muted-foreground">یادداشت</span>
+          <NotePrivacy isPrivate={notePrivate} onChange={setNotePrivate} />
+        </div>
         <Textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
           dir="auto"
-          placeholder="چطور بود؟ (اختیاری)"
+          placeholder={notePrivate ? 'چیزی که فقط سالار ببیند… (اختیاری)' : 'تمرین چطور بود؟ (اختیاری)'}
           className="field-sizing-content min-h-16 text-sm leading-7"
         />
         {noteDirty && (
           <div className="mt-2 flex justify-end">
             <Button
               size="sm"
-              onClick={() => write({ note: note.trim() || null, ...draft }, 'note')}
+              onClick={saveAll}
               disabled={busy === 'note'}
             >
               {busy === 'note' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
@@ -355,4 +431,14 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
       )}
     </div>
   );
+}
+
+function toPain(log?: Log): Pain {
+  return log?.pain_level
+    ? { has: true, areas: log.pain_areas || [], level: log.pain_level }
+    : { has: null, areas: [], level: null };
+}
+
+function toSkip(log?: Log): Skip {
+  return { reason: log?.skip_reason ?? null, note: log?.skip_note || '' };
 }

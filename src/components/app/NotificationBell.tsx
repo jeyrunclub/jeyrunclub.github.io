@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell, BellOff, BellRing, X, Trash2, Heart, MessageCircle, StickyNote, Megaphone,
-  CalendarCheck, Trophy, UserPlus,
+  CalendarCheck, Trophy, UserPlus, Bandage,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { supabase } from '../../lib/supabase.js';
@@ -36,6 +36,7 @@ const KINDS: Record<string, { Icon: typeof Bell; tone: string }> = {
   activity_comment: { Icon: MessageCircle, tone: 'bg-long' },
   comment:          { Icon: MessageCircle, tone: 'bg-long' },
   activity_note:    { Icon: StickyNote,    tone: 'bg-tempo' },
+  activity_pain:    { Icon: Bandage,       tone: 'bg-destructive' },
   announcement:     { Icon: Megaphone,     tone: 'bg-primary' },
   plan:             { Icon: CalendarCheck, tone: 'bg-easy' },
   event:            { Icon: Trophy,        tone: 'bg-tempo' },

@@ -24,6 +24,7 @@ import {
 import { getProfile, getSessionUser } from '../../lib/session.js';
 import { startOutbox } from '../../lib/outbox.js';
 import { ActivityList } from '../app/ActivityList';
+import { painLabel, skipLabel, PAIN_LEVELS } from '../app/CheckIn';
 import { EventCard } from '../app/EventCard';
 import { AppHeader } from '../app/AppHeader';
 import { PlanText } from '../app/PlanText';
@@ -43,7 +44,11 @@ type Profile = {
   email?: string;
   training_goal?: string | null; pr_10k?: string | null;
 };
-type Log = { id?: string; done: boolean; note: string | null; photo_path?: string | null; photos?: string[] };
+type Log = {
+  id?: string; done: boolean; note: string | null; photo_path?: string | null; photos?: string[];
+  private_note?: string | null; pain_areas?: string[] | null; pain_level?: number | null;
+  skip_reason?: string | null; skip_note?: string | null;
+};
 type Runner = { training_goal: string | null; pr_10k: string | null; avatar_path: string | null };
 type Plan = { days: Day[]; text: string };
 
@@ -73,7 +78,7 @@ export function CoachPage() {
   const [savingGoal, setSavingGoal] = useState(false);
   const [tab, setTab] = useState<'plan' | 'activities'>('plan');
   const [query, setQuery] = useState('');
-  const [loads, setLoads] = useState<Record<string, { load_week: number; load_avg4: number; km_week: number }>>({});
+  const [loads, setLoads] = useState<Record<string, { load_week: number; load_avg4: number; km_week: number; pain_week: number; skipped_week: number }>>({});
 
   // The coach's "profiles: coach read" policy covers every row, so read the
   // goal and record here rather than through list_all_users() — that function
@@ -156,6 +161,7 @@ export function CoachPage() {
     supabase.rpc('coach_roster_load').then(({ data }: any) => {
       setLoads(Object.fromEntries((data || []).map((r: any) => [r.student_id, {
         load_week: Number(r.load_week) || 0, load_avg4: Number(r.load_avg4) || 0, km_week: Number(r.km_week) || 0,
+        pain_week: Number(r.pain_week) || 0, skipped_week: Number(r.skipped_week) || 0,
       }])));
     });
   }, [profile]);
@@ -199,7 +205,7 @@ export function CoachPage() {
   );
   const currentStudent = students.find((s) => s.id === currentStudentId) || null;
   const notesCount = (id: string) =>
-    Object.values(logsByStudent[id] || {}).filter((l) => (l.note || '').trim()).length;
+    Object.values(logsByStudent[id] || {}).filter((l) => (l.note || l.private_note || '').trim()).length;
   // Who needs Salar first: no plan yet, then whoever wrote notes this week.
   const roster = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,6 +214,7 @@ export function CoachPage() {
       .map((s, i) => ({ s, i }))
       .sort((a, b) =>
         (Number(hasPlanFor(a.s.id)) - Number(hasPlanFor(b.s.id)))
+        || ((loads[b.s.id]?.pain_week || 0) - (loads[a.s.id]?.pain_week || 0))
         || (Number(spiking(b.s.id)) - Number(spiking(a.s.id)))
         || (notesCount(b.s.id) - notesCount(a.s.id))
         || (a.i - b.i))
@@ -497,6 +504,19 @@ export function CoachPage() {
                         ) : (
                           <span className="text-[0.65rem] font-bold text-muted-foreground">
                             بدون برنامه
+                          </span>
+                        )}
+                        {isThisWeek && loads[s.id]?.pain_week > 0 && (
+                          <span className={cn(
+                            'rounded-full px-1.5 text-[0.62rem] font-bold',
+                            loads[s.id].pain_week >= 3 ? 'bg-destructive/10 text-destructive' : 'bg-tempo/15 text-foreground',
+                          )}>
+                            🩹 درد {PAIN_LEVELS[loads[s.id].pain_week - 1]}
+                          </span>
+                        )}
+                        {isThisWeek && loads[s.id]?.skipped_week > 0 && (
+                          <span className="rounded-full bg-muted px-1.5 text-[0.62rem] font-bold text-muted-foreground">
+                            {faNum(loads[s.id].skipped_week)} غیبت با دلیل
                           </span>
                         )}
                         {isThisWeek && spiking(s.id) && (
@@ -860,7 +880,7 @@ function fingerprint(days: Day[]) {
 // conversation about it. The coach cannot edit the log itself.
 function StudentLog({ log }: { log?: Log }) {
   const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
-  if (!log || (!log.done && !log.note && !photos.length)) return null;
+  if (!log || (!log.done && !log.note && !photos.length && !log.private_note && !log.pain_level && !log.skip_reason)) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs">
@@ -871,8 +891,19 @@ function StudentLog({ log }: { log?: Log }) {
         <Check className="size-3.5" strokeWidth={3} />
         {log.done ? 'انجام شد' : 'ثبت نشده'}
       </span>
+      {!log.done && log.skip_reason && (
+        <span className="font-bold">نیامد: {skipLabel(log.skip_reason)}{log.skip_note ? ` — ${log.skip_note}` : ''}</span>
+      )}
+      {!!log.pain_level && (
+        <span className={cn('font-bold', log.pain_level >= 3 ? 'text-destructive' : 'text-tempo')}>
+          🩹 {painLabel(log.pain_areas, log.pain_level)}
+        </span>
+      )}
       {log.note && (
         <span dir="auto" className="min-w-0 flex-1 text-muted-foreground">{log.note}</span>
+      )}
+      {log.private_note && (
+        <span dir="auto" className="min-w-0 flex-1 text-muted-foreground">🔒 {log.private_note}</span>
       )}
       {photos.length > 0 && (
         <span className="inline-flex items-center gap-1 text-muted-foreground">

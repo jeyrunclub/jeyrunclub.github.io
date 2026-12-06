@@ -84,9 +84,9 @@ export async function fetchActivityLikers(supabase, logId) {
   return data || [];
 }
 
-export async function addActivityComment(supabase, logId, authorId, body, id) {
+export async function addActivityComment(supabase, logId, authorId, body, id, isPrivate = false) {
   return await supabase.from('activity_comments')
-    .insert({ ...(id ? { id } : {}), log_id: logId, author_id: authorId, body: body.trim() })
+    .insert({ ...(id ? { id } : {}), log_id: logId, author_id: authorId, body: body.trim(), private: !!isPrivate })
     .select().single();
 }
 

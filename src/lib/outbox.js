@@ -11,7 +11,7 @@
 // failure) is dropped rather than retried forever, and the app is told.
 
 import { supabase } from './supabase.js';
-import { saveDayLog } from './plan.js';
+import { saveDayLog, saveCheckin } from './plan.js';
 import { addActivityPhoto, addActivityComment, setActivityLike } from './activities.js';
 
 const DB = 'jeyrun-outbox';
@@ -95,8 +95,15 @@ export async function dropQueued(key) {
   announce();
 }
 
-export async function queueComment(owner, logId, body, id) {
-  await putOp({ key: `comment:${id}`, owner, kind: 'comment', logId, body, id, at: Date.now() });
+export async function queueComment(owner, logId, body, id, isPrivate = false) {
+  await putOp({ key: `comment:${id}`, owner, kind: 'comment', logId, body, id, private: !!isPrivate, at: Date.now() });
+}
+
+// The private half of a day. Merges like the log itself.
+export async function queueCheckin(owner, day, fields) {
+  const key = `checkin:${owner}:${day}`;
+  const prev = (await pending(owner)).find((o) => o.key === key);
+  await putOp({ key, owner, kind: 'checkin', day, fields: { ...(prev?.fields || {}), ...fields }, at: prev?.at || Date.now() });
 }
 
 // Like/unlike: only the last state matters.
@@ -117,6 +124,27 @@ export async function writeDayLog(owner, day, fields) {
   }
   await queueDayLog(owner, day, fields);
   return { data: null, queued: true, error: null };
+}
+
+// The private half of a day, online or not. Creates the log row first if
+// there is none yet (a missed session has nothing else to hang it on).
+export async function writeCheckin(owner, day, logId, fields) {
+  if (!isOffline()) {
+    let id = logId;
+    if (!id) {
+      const { data, error } = await saveDayLog(supabase, owner, day, {});
+      if (error) {
+        if (!networkError(error)) return { data: null, logId: null, queued: false, error };
+      } else id = data?.id;
+    }
+    if (id) {
+      const { data, error } = await saveCheckin(supabase, owner, id, fields);
+      if (!error) return { data, logId: id, queued: false, error: null };
+      if (!networkError(error)) return { data: null, logId: id, queued: false, error };
+    }
+  }
+  await queueCheckin(owner, day, fields);
+  return { data: null, logId: logId || null, queued: true, error: null };
 }
 
 // ---------- sending ----------
@@ -156,8 +184,14 @@ async function send(op) {
     const { error: upErr } = await addActivityPhoto(supabase, op.owner, data.id, op.day, file, (data.photos || []).length);
     return upErr;
   }
+  if (op.kind === 'checkin') {
+    const { data, error } = await saveDayLog(supabase, op.owner, op.day, {});
+    if (error || !data?.id) return error || new Error('no log');
+    const { error: err } = await saveCheckin(supabase, op.owner, data.id, op.fields);
+    return err;
+  }
   if (op.kind === 'comment') {
-    const { error } = await addActivityComment(supabase, op.logId, op.owner, op.body, op.id);
+    const { error } = await addActivityComment(supabase, op.logId, op.owner, op.body, op.id, op.private);
     // Sent once already and the answer was lost: the row is there.
     if (error && /duplicate key/i.test(error.message || '')) return null;
     return error;

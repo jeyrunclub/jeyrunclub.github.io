@@ -13,6 +13,8 @@ import { Avatar } from './Avatar';
 import { DayLines, TypeBadge } from './PlanWeek';
 import { PhotoFeature, PhotoViewer } from './PhotoViewer';
 import { kmText, durationText, paceText, EFFORT, FEELINGS } from '../../lib/training.js';
+import { painLabel, skipLabel } from './CheckIn';
+import { Lock } from 'lucide-react';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Card } from '../ui/card';
 import { cn } from '../../lib/utils';
@@ -38,9 +40,16 @@ export type Activity = {
   duration_s?: number | null;
   effort?: number | null;
   feeling?: number | null;
+  /** Only returned to the runner and the coach. */
+  private_note?: string | null;
+  pain_areas?: string[] | null;
+  pain_level?: number | null;
+  skip_reason?: string | null;
+  skip_note?: string | null;
   last_comment?: {
     id: string; body: string; created_at: string;
     author_id: string; author_name: string | null; author_avatar: string | null; author_role?: string | null;
+    private?: boolean;
   } | null;
 };
 
@@ -122,6 +131,10 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
               <Check className="size-3" strokeWidth={3} />
               انجام شد
             </span>
+          ) : a.skip_reason ? (
+            <span className="shrink-0 rounded-full bg-tempo/15 px-2 py-0.5 text-[0.68rem] font-bold text-foreground">
+              انجام نشد
+            </span>
           ) : (
             <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[0.68rem] font-bold text-muted-foreground">
               یادداشت
@@ -140,6 +153,30 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
 
         {a.note?.trim() && (
           <p dir="auto" className="mt-3 whitespace-pre-line text-right text-[0.95rem] leading-7">{a.note.trim()}</p>
+        )}
+
+        {/* The private half — the database only sends it to the runner and Salar. */}
+        {(a.private_note?.trim() || a.pain_level || (!a.done && a.skip_reason)) && (
+          <div className="nib-sm mt-3 space-y-1.5 border border-dashed border-border bg-secondary/40 px-3 py-2.5">
+            <div className="flex items-center gap-1 text-[0.62rem] font-bold text-muted-foreground">
+              <Lock className="size-3" />
+              {me.id === a.student_id ? 'فقط تو و سالار می‌بینید' : 'خصوصی'}
+            </div>
+            {!a.done && a.skip_reason && (
+              <p className="text-sm">
+                <b>نیامد:</b> {skipLabel(a.skip_reason)}
+                {a.skip_note && <span dir="auto" className="text-muted-foreground"> — {a.skip_note}</span>}
+              </p>
+            )}
+            {!!a.pain_level && (
+              <p className={cn('text-sm font-bold', a.pain_level >= 3 ? 'text-destructive' : a.pain_level === 2 ? 'text-tempo' : '')}>
+                🩹 {painLabel(a.pain_areas, a.pain_level)}
+              </p>
+            )}
+            {a.private_note?.trim() && (
+              <p dir="auto" className="whitespace-pre-line text-right text-sm leading-7">{a.private_note.trim()}</p>
+            )}
+          </div>
         )}
 
         {a.photos.length > 0 && (
@@ -186,6 +223,7 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
               {a.last_comment.author_role === 'coach' && (
                 <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[0.55rem] font-bold text-primary-foreground">مربی</span>
               )}
+              {a.last_comment.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="خصوصی" />}
               <span className="shrink-0 text-[0.62rem] text-muted-foreground">{faSince(a.last_comment.created_at)}</span>
             </span>
             <span dir="auto" className="mt-0.5 line-clamp-2 block text-right text-[0.82rem] leading-6">{a.last_comment.body}</span>
