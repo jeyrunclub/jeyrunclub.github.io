@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Flame, Timer, Trophy, ChevronLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { fetchLeaderboard, prSeconds, faNum } from '../../lib/plan.js';
-import { getProfile } from '../../lib/session.js';
+import { getProfile, getSessionUser } from '../../lib/session.js';
 import { swr } from '../../lib/cache.js';
 import { AppHeader } from './AppHeader';
 import { Avatar, AvatarPicker } from './Avatar';
@@ -47,14 +47,14 @@ export function LeaderboardPage() {
 
   useEffect(() => {
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace('/app/login'); return; }
+      const user = await getSessionUser(supabase);
+      if (!user) { window.location.replace('/app/login'); return; }
 
       // Both of these need only the session, and waiting for the profile
       // before asking for the board made every visit cost two round trips
       // instead of one. On a slow connection that is the whole delay.
       const [p, r] = await Promise.all([
-        getProfile(supabase, session.user.id),
+        getProfile(supabase, user.id),
         swr('leaderboard', async () => (await fetchLeaderboard(supabase)).rows,
             { maxAge: 30000, onFresh: (rows: any) => setRows(rows) }),
       ]);
@@ -190,10 +190,11 @@ export function LeaderboardPage() {
               const isMe = me?.id === row.id;
               const medal = rank !== null && rank <= 3 ? MEDALS[rank - 1] : null;
               return (
-                <div
+                <a
                   key={row.id}
+                  href={isMe ? '/app/profile' : `/app/profile?u=${row.id}`}
                   className={cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-3 transition-colors',
+                    'flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-secondary/60',
                     isMe && 'bg-accent/60',
                   )}
                 >
@@ -245,7 +246,7 @@ export function LeaderboardPage() {
                       {row.pr_10k || '—'}
                     </span>
                   )}
-                </div>
+                </a>
               );
             })}
           </Card>

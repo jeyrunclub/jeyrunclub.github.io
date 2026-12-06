@@ -2,7 +2,7 @@
 // can never drift apart.
 
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Trophy, Bell, Users, Flame } from 'lucide-react';
+import { CalendarCheck, Trophy, Bell, Users, ClipboardList, CircleUser } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { fetchFeed, lastSeen } from '../../lib/feed.js';
 import { swr } from '../../lib/cache.js';
@@ -20,12 +20,14 @@ export type NavLink = {
 
 // Salar has no plan of his own here — /app redirects him to the panel anyway,
 // so offering him "برنامه‌ی من" was a link to a bounce.
+// The streak page became part of the profile, which carries the same grid
+// plus the numbers and the activities behind it.
 export const LINKS: NavLink[] = [
   { href: '/app',             label: 'برنامه‌ی من', short: 'برنامه',   Icon: CalendarCheck, studentOnly: true },
-  { href: '/app/coach',       label: 'پنل مربی',    short: 'مربی',     Icon: Users,         coachOnly: true },
-  { href: '/app/history',     label: 'استمرار',     short: 'استمرار',  Icon: Flame, studentOnly: true },
+  { href: '/app/coach',       label: 'پنل مربی',    short: 'مربی',     Icon: ClipboardList, coachOnly: true },
+  { href: '/app/news',        label: 'باشگاه',      short: 'باشگاه',   Icon: Users, feed: true },
   { href: '/app/leaderboard', label: 'قهرمان‌ها',   short: 'قهرمان‌ها', Icon: Trophy },
-  { href: '/app/news',        label: 'اطلاعیه‌ها',  short: 'اخبار',    Icon: Bell,  feed: true },
+  { href: '/app/profile',     label: 'پروفایل',     short: 'پروفایل',  Icon: CircleUser },
 ];
 
 export function linksFor(isCoach: boolean) {
@@ -40,7 +42,9 @@ export function useNavState(enabled = true) {
   const [unread, setUnread] = useState(false);
 
   useEffect(() => {
-    setPath(window.location.pathname.replace(/\/$/, '') || '/');
+    const p = window.location.pathname.replace(/\/$/, '') || '/';
+    // Somebody else's profile is not "my profile": leave the tab unlit.
+    setPath(p === '/app/profile' && new URLSearchParams(window.location.search).get('u') ? '' : p);
   }, []);
 
   useEffect(() => {

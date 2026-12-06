@@ -77,6 +77,24 @@ automatically.
 Coaches see `/app/coach` and can approve/reject pending signups and edit
 weekly plans.
 
+## 4b. Activities, profiles and the club feed
+
+Run `supabase/activities.sql` in the SQL editor **before** deploying the site
+that uses it (the new pages call functions it creates). Idempotent.
+
+It adds:
+
+- every approved member can read every member's day logs (private club);
+- `activity_photos` (up to 6 photos per day; the old single `photo_path` is
+  copied in as the first photo), `activity_comments`, `activity_likes`;
+- `activity_list()`, `activity_thread()`, `activity_likers()`,
+  `member_profile()` — one call per screen;
+- notifications: a comment goes to the runner and the others in the thread,
+  a note goes to the coach; announcement notifications open the
+  announcements tab.
+
+`schema.sql` already includes it for a fresh project.
+
 ## 5. Done
 
 - New students sign up at `/app/login`, land on `/app/pending` until Salar

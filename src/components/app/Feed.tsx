@@ -55,11 +55,13 @@ function Lines({ text }: { text: string }) {
   );
 }
 
-export function Feed({ me, isCoach, page }: {
+export function Feed({ me, isCoach, page, pinned }: {
   me: { id: string; full_name: string | null; avatar_path: string | null };
   isCoach?: boolean;
   /** On its own page: no section heading, and nothing collapsed. */
   page?: boolean;
+  /** Above the club's activities: only the latest post, and only while it is fresh. */
+  pinned?: boolean;
 }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -223,21 +225,32 @@ export function Feed({ me, isCoach, page }: {
       r.id === postId ? { ...r, comment_count: Math.max(0, Number(r.comment_count) - 1) } : r));
   }
 
-  if (!posts) return <div className="h-24 animate-pulse rounded-2xl bg-muted" />;
+  if (!posts) return pinned ? null : <div className="h-24 animate-pulse rounded-2xl bg-muted" />;
   if (!posts.length && !isCoach && !page) return null;
 
-  const shown = page || expanded ? posts : posts.slice(0, SHOW_AT_FIRST);
+  const WEEK = 7 * 24 * 3600 * 1000;
+  const shown = pinned
+    ? posts.filter((p) => Date.now() - new Date(p.created_at).getTime() < WEEK).slice(0, 1)
+    : page || expanded ? posts : posts.slice(0, SHOW_AT_FIRST);
+  if (pinned && !shown.length) return null;
 
   return (
     <section className="flex flex-col gap-3">
-      {!page && (
+      {!page && !pinned && (
         <div className="flex items-center gap-2 px-1">
           <Megaphone className="size-4 text-primary" />
           <h2 className="display text-xl">اطلاعیه‌ها</h2>
         </div>
       )}
 
-      {isCoach && (
+      {pinned && (
+        <div className="-mb-1 flex items-center gap-1.5 px-1 text-xs font-bold text-primary">
+          <Megaphone className="size-3.5" />
+          آخرین اطلاعیه
+        </div>
+      )}
+
+      {isCoach && !pinned && (
         <Card className="p-4">
           <Textarea
             value={draft}
@@ -302,7 +315,7 @@ export function Feed({ me, isCoach, page }: {
         const open = openId === p.id;
         const thread = threads[p.id];
         return (
-          <Card key={p.id} className="overflow-hidden">
+          <Card key={p.id} className={cn('overflow-hidden', pinned && 'border-primary/30 ring-1 ring-primary/15')}>
             <div className="p-5">
               <div className="flex items-center gap-2.5">
                 <Avatar name={p.author_name} path={p.author_avatar} size={36} />
@@ -562,7 +575,7 @@ export function Feed({ me, isCoach, page }: {
         </div>
       )}
 
-      {!page && posts.length > SHOW_AT_FIRST && (
+      {!page && !pinned && posts.length > SHOW_AT_FIRST && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

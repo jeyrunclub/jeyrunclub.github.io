@@ -1,91 +1,186 @@
-// The student's own record of one day: did it, how it went, and a photo.
+// The student's own record of one day: did it, how it went, and photos.
 //
-// The coach owns the plan and can only read this back. Saves are immediate for
-// the tick and the photo (one gesture, one result) and explicit for the note,
-// so a half-typed sentence is never written.
+// The coach owns the plan; the runner owns this. Saves are immediate for the
+// tick and the photos (one gesture, one result) and explicit for the note, so
+// a half-typed sentence is never written. Without a connection every change
+// is kept on the phone and sent when it comes back — the member sees it as
+// done straight away, with a quiet "waiting" mark until it has gone.
+//
+// Once there is something logged, the comments under it (Salar's reply to the
+// note, the club's) sit at the bottom of the same card.
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Camera, Loader2, Trash2, X } from 'lucide-react';
+import { Check, Camera, Loader2, CloudOff } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
+import { saveDayLog } from '../../lib/plan.js';
 import {
-  saveDayLog, uploadDayPhoto, signedPhotoUrl, removeDayPhoto,
-} from '../../lib/plan.js';
+  addActivityPhoto, removeActivityPhoto, signedSessionUrls, MAX_PHOTOS,
+} from '../../lib/activities.js';
+import { downscaleImage } from '../../lib/images.js';
+import {
+  isOffline, queueDayLog, queuePhoto, pending, dropQueued, OUTBOX_EVENT,
+} from '../../lib/outbox.js';
+import { PhotoGrid, PhotoViewer } from './PhotoViewer';
+import { ActivityThread, type Me } from './ActivityThread';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { cn } from '../../lib/utils';
 
 export type Log = {
+  id?: string;
   day?: string;
   done: boolean;
   note: string | null;
-  photo_path: string | null;
+  photo_path?: string | null;
+  photos?: string[];
+  /** Changed on this phone and not yet sent. */
+  queued?: boolean;
 };
 
 const MAX_BYTES = 10 * 1024 * 1024; // matches the bucket's file_size_limit
 
-export function DayLog({ studentId, day, log, onChange, bare }: {
+const looksOffline = (err: any) =>
+  isOffline() || /fetch|network|load failed/i.test(String(err?.message || err || ''));
+
+export function DayLog({ studentId, day, log, onChange, bare, me }: {
   studentId: string;
   day: string;
   log: Log | undefined;
   onChange: (day: string, log: Log) => void;
   /** Drop the card chrome so this can sit inside the day's card. */
   bare?: boolean;
+  /** For the comment thread. */
+  me?: Me;
 }) {
   const done = !!log?.done;
-  const photoPath = log?.photo_path || null;
+  const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
 
   const [note, setNote] = useState(log?.note || '');
   const [busy, setBusy] = useState<'' | 'done' | 'note' | 'photo'>('');
   const [error, setError] = useState<string | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [lightbox, setLightbox] = useState(false);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [waiting, setWaiting] = useState<{ key: string; url: string }[]>([]);
+  const [viewer, setViewer] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // Reset the draft when the day changes under us
   useEffect(() => { setNote(log?.note || ''); setError(null); }, [day, log?.note]);
 
-  // The bucket is private: every render needs a fresh signed URL.
+  // The bucket is private: sign every photo, in one request.
   useEffect(() => {
     let alive = true;
-    if (!photoPath) { setPhotoUrl(null); return; }
-    signedPhotoUrl(supabase, photoPath).then((u) => { if (alive) setPhotoUrl(u); });
+    const missing = photos.filter((p) => !urls[p]);
+    if (!missing.length) return;
+    signedSessionUrls(supabase, missing).then((m: Record<string, string>) => {
+      if (alive) setUrls((u) => ({ ...u, ...m }));
+    });
     return () => { alive = false; };
-  }, [photoPath]);
+  }, [photos.join('|')]);
+
+  // Photos taken offline for this day, shown from the phone until sent.
+  useEffect(() => {
+    let alive = true;
+    let made: string[] = [];
+    const read = async () => {
+      const ops = (await pending(studentId)).filter((o: any) => o.kind === 'photo' && o.day === day);
+      if (!alive) return;
+      made.forEach((u) => URL.revokeObjectURL(u));
+      made = ops.map((o: any) => URL.createObjectURL(o.blob));
+      setWaiting(ops.map((o: any, i: number) => ({ key: o.key, url: made[i] })));
+    };
+    read();
+    window.addEventListener(OUTBOX_EVENT, read);
+    return () => {
+      alive = false;
+      window.removeEventListener(OUTBOX_EVENT, read);
+      made.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, [studentId, day]);
 
   const noteDirty = note.trim() !== (log?.note || '').trim();
 
-  async function write(fields: Partial<Log>, kind: 'done' | 'note' | 'photo') {
+  async function write(fields: Partial<Log>, kind: 'done' | 'note') {
     setBusy(kind);
     setError(null);
-    const { data, error: err } = await saveDayLog(supabase, studentId, day, fields);
+    const optimistic: Log = {
+      ...(log || { done: false, note: null }), ...fields, day, photos,
+    };
+
+    if (!isOffline()) {
+      const { data, error: err } = await saveDayLog(supabase, studentId, day, fields);
+      setBusy('');
+      if (!err) {
+        onChange(day, {
+          id: data?.id, day, done: data?.done ?? false, note: data?.note ?? null, photos: data?.photos || [],
+        });
+        return true;
+      }
+      if (!looksOffline(err)) { setError('ذخیره نشد. دوباره تلاش کن.'); return false; }
+    }
+
+    // No connection: keep it and send it later.
+    await queueDayLog(studentId, day, fields);
     setBusy('');
-    if (err) { setError('ذخیره نشد. دوباره تلاش کن.'); return false; }
-    onChange(day, {
-      done: data?.done ?? false,
-      note: data?.note ?? null,
-      photo_path: data?.photo_path ?? null,
-    });
+    onChange(day, { ...optimistic, queued: true });
     return true;
   }
 
-  async function pickPhoto(file: File | undefined) {
-    if (!file) return;
-    if (file.size > MAX_BYTES) { setError('عکس باید کمتر از ۱۰ مگابایت باشد.'); return; }
+  async function pickPhotos(list: FileList | null) {
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length - waiting.length;
+    if (room <= 0) { setError(`حداکثر ${MAX_PHOTOS} عکس برای هر روز.`); return; }
+    const chosen = files.slice(0, room);
+    if (files.length > room) setError(`فقط ${room} عکس دیگر جا دارد.`); else setError(null);
+
     setBusy('photo');
-    setError(null);
-    const { path, error: upErr } = await uploadDayPhoto(supabase, studentId, day, file);
-    if (upErr || !path) { setBusy(''); setError('آپلود نشد. دوباره تلاش کن.'); return; }
-    const old = photoPath;
-    const ok = await write({ photo_path: path }, 'photo');
-    if (ok && old && old !== path) await removeDayPhoto(supabase, old);
+    let id = log?.id;
+    let current = [...photos];
+    for (const picked of chosen) {
+      if (picked.size > MAX_BYTES * 3) { setError('یکی از عکس‌ها خیلی بزرگ است.'); continue; }
+      // Shrunk before it is sent or stored: a phone photo is 8MB, the feed
+      // shows it at 300px, and members are on mobile data.
+      const file = await downscaleImage(picked);
+      if (file.size > MAX_BYTES) { setError('عکس باید کمتر از ۱۰ مگابایت باشد.'); continue; }
+
+      let sentOk = false;
+      if (!isOffline()) {
+        if (!id) {
+          const { data, error: err } = await saveDayLog(supabase, studentId, day, {});
+          if (!err) id = data?.id;
+        }
+        if (id) {
+          const { photo, error: err } = await addActivityPhoto(supabase, studentId, id, day, file, current.length);
+          if (photo) { current = [...current, photo.path]; sentOk = true; }
+          else if (!looksOffline(err)) { setError('آپلود نشد. دوباره تلاش کن.'); continue; }
+        }
+      }
+      if (!sentOk) await queuePhoto(studentId, day, file);
+    }
+    setBusy('');
+    if (current.length !== photos.length || id !== log?.id) {
+      onChange(day, { ...(log || { done: false, note: null }), id, day, photos: current });
+    }
   }
 
-  async function dropPhoto() {
-    if (!photoPath) return;
-    const old = photoPath;
-    const ok = await write({ photo_path: null }, 'photo');
-    if (ok) await removeDayPhoto(supabase, old);
+  async function dropPhoto(index: number) {
+    // The grid shows sent photos first, then the ones still waiting.
+    if (index >= photos.length) {
+      const w = waiting[index - photos.length];
+      if (w) await dropQueued(w.key);
+      return;
+    }
+    if (!window.confirm('این عکس حذف شود؟')) return;
+    const path = photos[index];
+    setBusy('photo');
+    const { error: err } = await removeActivityPhoto(supabase, path);
+    setBusy('');
+    if (err) { setError(isOffline() ? 'بدون اتصال نمی‌شود عکس را حذف کرد.' : 'حذف نشد.'); return; }
+    onChange(day, { ...(log as Log), day, photos: photos.filter((p) => p !== path), photo_path: null });
   }
+
+  const gridUrls = [...photos.map((p) => urls[p]), ...waiting.map((w) => w.url)];
+  const hasSomething = done || !!log?.note?.trim() || photos.length > 0;
 
   return (
     <div className={cn(
@@ -119,9 +214,12 @@ export function DayLog({ studentId, day, log, onChange, bare }: {
             {done ? 'انجام شد' : 'انجامش دادی؟'}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {done ? 'برای سالار ثبت شد.' : 'بعد از تمرین اینجا را بزن.'}
+            {done
+              ? log?.queued ? 'روی گوشی ذخیره شد؛ با اتصال ارسال می‌شود.' : 'برای سالار و باشگاه ثبت شد.'
+              : 'بعد از تمرین اینجا را بزن.'}
           </span>
         </span>
+        {log?.queued && <CloudOff className="size-4 shrink-0 text-muted-foreground" aria-label="در انتظار اتصال" />}
       </button>
 
       {/* How it went */}
@@ -148,37 +246,22 @@ export function DayLog({ studentId, day, log, onChange, bare }: {
         )}
       </div>
 
-      {/* Photo */}
+      {/* Photos */}
       <div className="mt-3">
         <input
           ref={fileRef}
           type="file"
+          multiple
           accept="image/jpeg,image/png,image/webp"
           className="hidden"
-          onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }}
+          onChange={(e) => { pickPhotos(e.target.files); e.target.value = ''; }}
         />
-        {photoUrl ? (
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setLightbox(true)}
-              className="nib-sm size-16 overflow-hidden border border-border"
-            >
-              <img src={photoUrl} alt="عکس تمرین" className="size-full object-cover" />
-            </button>
-            <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={busy === 'photo'}>
-              <Camera className="size-4" />
-              تعویض
-            </Button>
-            <Button
-              variant="ghost" size="sm" onClick={dropPhoto} disabled={busy === 'photo'}
-              className="text-muted-foreground hover:text-destructive"
-            >
-              <Trash2 className="size-4" />
-              حذف
-            </Button>
+        {gridUrls.length > 0 && (
+          <div className="mb-2">
+            <PhotoGrid urls={gridUrls} onOpen={setViewer} pendingFrom={photos.length} />
           </div>
-        ) : (
+        )}
+        {gridUrls.length < MAX_PHOTOS && (
           <Button
             variant="outline" size="sm"
             onClick={() => fileRef.current?.click()}
@@ -187,7 +270,7 @@ export function DayLog({ studentId, day, log, onChange, bare }: {
             {busy === 'photo'
               ? <Loader2 className="size-4 animate-spin" />
               : <Camera className="size-4" />}
-            افزودن عکس
+            {gridUrls.length ? 'عکس دیگر' : 'افزودن عکس'}
           </Button>
         )}
       </div>
@@ -198,20 +281,21 @@ export function DayLog({ studentId, day, log, onChange, bare }: {
         </p>
       )}
 
-      {lightbox && photoUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6"
-          onClick={() => setLightbox(false)}
-        >
-          <button
-            type="button"
-            aria-label="بستن"
-            className="absolute end-5 top-5 rounded-full bg-white/15 p-2 text-white"
-          >
-            <X className="size-5" />
-          </button>
-          <img src={photoUrl} alt="عکس تمرین" className="max-h-full max-w-full rounded-2xl object-contain" />
+      {/* What the coach and the club said about it */}
+      {me && log?.id && hasSomething && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 text-xs font-bold text-muted-foreground">نظرها</p>
+          <ActivityThread logId={log.id} ownerId={studentId} me={me} />
         </div>
+      )}
+
+      {viewer !== null && (
+        <PhotoViewer
+          urls={gridUrls.map((u) => u || '')}
+          start={viewer}
+          onClose={() => setViewer(null)}
+          onDelete={(i) => { setViewer(null); dropPhoto(i); }}
+        />
       )}
     </div>
   );

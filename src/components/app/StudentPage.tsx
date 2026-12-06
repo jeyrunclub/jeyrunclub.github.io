@@ -7,8 +7,9 @@ import {
   DAYS_FA, faDayNum, faNum,
 } from '../../lib/plan.js';
 import { sessionType, typeClasses } from '../../lib/session-type.js';
-import { getProfile, forgetProfile } from '../../lib/session.js';
-import { swr, drop } from '../../lib/cache.js';
+import { getProfile, forgetProfile, getSessionUser } from '../../lib/session.js';
+import { swr, put, drop } from '../../lib/cache.js';
+import { startOutbox, OUTBOX_EVENT } from '../../lib/outbox.js';
 import { AppHeader } from './AppHeader';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -41,17 +42,19 @@ export function StudentPage() {
   const [logs, setLogs] = useState<Record<string, Log>>({});
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selected, setSelected] = useState(() => dayIndexOf(today(), thisWeekStart()));
+  const [synced, setSynced] = useState(0);
 
   // Boot / auth
   useEffect(() => {
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace('/app/login'); return; }
+      const user = await getSessionUser(supabase);
+      if (!user) { window.location.replace('/app/login'); return; }
       // Publishing the id here lets the week load in parallel with the
       // profile: a student's own row is keyed by exactly this id, so there is
       // nothing in the profile the plan query needs to wait for.
-      setUid(session.user.id);
-      const p = await getProfile(supabase, session.user.id);
+      setUid(user.id);
+      startOutbox(user.id);
+      const p = await getProfile(supabase, user.id);
       if (!p) { setLoading(false); return; }
       // Backfill full_name from localStorage if missing
       let profileFull = p as Profile;
@@ -99,6 +102,19 @@ export function StudentPage() {
     }, { maxAge: 30000, onFresh: apply }).then(apply);
 
     return () => { alive = false; };
+  }, [uid, weekStart, synced]);
+
+  // Changes made offline have just been sent: read the week again so it shows
+  // the server's copy (and the "waiting" marks go away).
+  useEffect(() => {
+    if (!uid) return;
+    const on = (e: Event) => {
+      if (!(e as CustomEvent).detail?.sent) return;
+      drop(`week:${uid}:${weekStart}`);
+      setSynced((n) => n + 1);
+    };
+    window.addEventListener(OUTBOX_EVENT, on);
+    return () => window.removeEventListener(OUTBOX_EVENT, on);
   }, [uid, weekStart]);
 
   const isThisWeek = weekStart === thisWeekStart();
@@ -146,8 +162,8 @@ export function StudentPage() {
           />
           <div className="relative flex items-start gap-3">
             <a
-              href="/app/leaderboard"
-              aria-label="عکس پروفایل — رفتن به قهرمان‌ها"
+              href="/app/profile"
+              aria-label="عکس پروفایل — رفتن به پروفایل من"
               className="mt-0.5 flex shrink-0 rounded-full ring-2 ring-white/30 transition hover:ring-white/70"
             >
               <Avatar name={profile.full_name} path={profile.avatar_path} size={52} className="bg-white/20 text-white" />
@@ -328,9 +344,15 @@ export function StudentPage() {
                 studentId={profile.id}
                 day={selectedIso}
                 log={logs[selectedIso]}
+                me={{ id: profile.id, full_name: profile.full_name, avatar_path: profile.avatar_path, role: profile.role }}
                 onChange={(d, l) => {
-                  setLogs((prev) => ({ ...prev, [d]: l }));
-                  drop(`week:${profile.id}:${weekStart}`);
+                  const next = { ...logs, [d]: l };
+                  setLogs(next);
+                  // Kept rather than dropped, so a change made offline is
+                  // still there the next time the page opens offline.
+                  put(`week:${profile.id}:${weekStart}`, { days, text, logs: next });
+                  drop(`acts:${profile.id}`);
+                  drop('acts:all');
                 }}
                 bare
               />

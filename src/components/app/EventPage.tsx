@@ -12,7 +12,7 @@ import {
   Timer, MapPin, CalendarDays, Trophy, Target, Check, Loader2, Plus, Trash2, Pencil, X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
-import { getProfile } from '../../lib/session.js';
+import { getProfile, getSessionUser } from '../../lib/session.js';
 import { faNum, faDateLong } from '../../lib/plan.js';
 import {
   COMMON_DISTANCES, distanceLabel, secs, fromSecs, paceOf, daysUntil, countdownLabel,
@@ -148,9 +148,9 @@ export function EventPage() {
 
   useEffect(() => {
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace('/app/login'); return; }
-      const p = await getProfile(supabase, session.user.id);
+      const user = await getSessionUser(supabase);
+      if (!user) { window.location.replace('/app/login'); return; }
+      const p = await getProfile(supabase, user.id);
       if (!p) { setLoading(false); return; }
       if (p.role !== 'coach' && p.status !== 'approved') {
         window.location.replace('/app/pending'); return;

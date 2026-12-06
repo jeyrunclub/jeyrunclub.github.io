@@ -1,0 +1,7 @@
+---
+import ReactShell from '../../layouts/ReactShell.astro';
+import { ProfilePage } from '../../components/app/ProfilePage';
+---
+<ReactShell title="پروفایل">
+  <ProfilePage client:only="react" />
+</ReactShell>

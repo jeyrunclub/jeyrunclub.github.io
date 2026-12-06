@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Check, Camera, Target, Timer, ChevronDown,
+  ArrowRight, Search, MessageSquareText, CircleUser,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import {
@@ -18,9 +19,11 @@ import {
   faNum, faDateShort, DAYS_FA, dayIndexOf,
   emptyDays, normalizeDays, daysAreEmpty, trimDays,
   fetchWeekPlansForStudents, fetchWeekLogsForStudents, loadWeekPlan, saveWeekPlan,
-  signedPhotoUrl, splitPr, joinPr,
+  splitPr, joinPr,
 } from '../../lib/plan.js';
-import { getProfile } from '../../lib/session.js';
+import { getProfile, getSessionUser } from '../../lib/session.js';
+import { startOutbox } from '../../lib/outbox.js';
+import { ActivityList } from '../app/ActivityList';
 import { EventCard } from '../app/EventCard';
 import { AppHeader } from '../app/AppHeader';
 import { PlanText } from '../app/PlanText';
@@ -40,7 +43,7 @@ type Profile = {
   email?: string;
   training_goal?: string | null; pr_10k?: string | null;
 };
-type Log = { done: boolean; note: string | null; photo_path: string | null };
+type Log = { id?: string; done: boolean; note: string | null; photo_path?: string | null; photos?: string[] };
 type Runner = { training_goal: string | null; pr_10k: string | null; avatar_path: string | null };
 type Plan = { days: Day[]; text: string };
 
@@ -68,6 +71,8 @@ export function CoachPage() {
   const [prMins, setPrMins] = useState('');
   const [prSecs, setPrSecs] = useState('');
   const [savingGoal, setSavingGoal] = useState(false);
+  const [tab, setTab] = useState<'plan' | 'activities'>('plan');
+  const [query, setQuery] = useState('');
 
   // The coach's "profiles: coach read" policy covers every row, so read the
   // goal and record here rather than through list_all_users() — that function
@@ -89,26 +94,47 @@ export function CoachPage() {
     const { data } = await supabase.rpc('list_all_users');
     const users: Profile[] = data || [];
     setAllUsers(users);
+    // The page opens on the roster; a runner is opened by choosing them.
     setCurrentStudentId((prev) => {
       const approved = users.filter((u) => u.status === 'approved' && u.role !== 'coach');
-      if (prev && approved.find((s) => s.id === prev)) return prev;
-      return approved[0]?.id || null;
+      return prev && approved.find((s) => s.id === prev) ? prev : null;
     });
   }, []);
 
   // Boot
   useEffect(() => {
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace('/app/login'); return; }
-      const p = await getProfile(supabase, session.user.id);
+      const user = await getSessionUser(supabase);
+      if (!user) { window.location.replace('/app/login'); return; }
+      startOutbox(user.id);
+      const p = await getProfile(supabase, user.id);
       if (!p || p.role !== 'coach') { setDenied(true); setLoading(false); return; }
       setProfile(p);
       setCoachAvatar(p.avatar_path ?? null);
+      // /app/coach?u=<id> opens straight on that runner (from their profile).
+      const u = new URLSearchParams(window.location.search).get('u');
+      if (u) setCurrentStudentId(u);
       await Promise.all([refreshUsers(), refreshRunners()]);
       setLoading(false);
     })();
   }, [refreshUsers, refreshRunners]);
+
+  // One runner at a time, with the browser's back button returning to the
+  // roster — the URL carries who is open, so a reload stays put too.
+  function openStudent(id: string | null, how: 'push' | 'replace' = 'push') {
+    if (dirty && id !== currentStudentId && !window.confirm('تغییرات برنامه ذخیره نشده. بدون ذخیره برویم؟')) return;
+    setCurrentStudentId(id);
+    setTab('plan');
+    const url = id ? `/app/coach?u=${id}` : '/app/coach';
+    try { history[how === 'push' ? 'pushState' : 'replaceState']({ u: id }, '', url); } catch {}
+    window.scrollTo({ top: 0 });
+  }
+
+  useEffect(() => {
+    const on = () => setCurrentStudentId(new URLSearchParams(window.location.search).get('u'));
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, []);
 
   // Load every student's plan for the shown week
   const refreshWeek = useCallback(async () => {
@@ -156,11 +182,27 @@ export function CoachPage() {
     [allUsers],
   );
   const currentStudent = students.find((s) => s.id === currentStudentId) || null;
+  const notesCount = (id: string) =>
+    Object.values(logsByStudent[id] || {}).filter((l) => (l.note || '').trim()).length;
+  // Who needs Salar first: no plan yet, then whoever wrote notes this week.
+  const roster = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return students
+      .filter((s) => !q || (s.full_name || '').toLowerCase().includes(q) || (s.email || '').toLowerCase().includes(q))
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) =>
+        (Number(hasPlanFor(a.s.id)) - Number(hasPlanFor(b.s.id)))
+        || (notesCount(b.s.id) - notesCount(a.s.id))
+        || (a.i - b.i))
+      .map(({ s }) => s);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [students, query, planByStudent, logsByStudent]);
   const studentLogs = logsByStudent[currentStudentId || ''] || {};
-  const hasPlan = (id: string) => {
+  const hasPlan = (id: string) => hasPlanFor(id);
+  function hasPlanFor(id: string) {
     const p = planByStudent[id];
     return !!p && (!daysAreEmpty(p.days) || !!p.text.trim());
-  };
+  }
   const doneCount = (id: string) =>
     Object.values(logsByStudent[id] || {}).filter((l) => l.done).length;
   const writtenCount = students.filter((s) => hasPlan(s.id)).length;
@@ -229,10 +271,7 @@ export function CoachPage() {
     const from = students.findIndex((s) => s.id === currentStudentId);
     const order = [...students.slice(from + 1), ...students.slice(0, from + 1)];
     const next = order.find((s) => !hasPlan(s.id));
-    if (next) {
-      setCurrentStudentId(next.id);
-      document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    if (next) openStudent(next.id, currentStudentId ? 'replace' : 'push');
   }
 
   if (loading) {
@@ -261,6 +300,8 @@ export function CoachPage() {
       <AppHeader isCoach />
       <main className="mx-auto flex max-w-4xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
 
+        {!currentStudent && (
+          <>
         {/* HERO — the same material as the student's, so the two halves of the
             product look like one product. */}
         <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
@@ -386,14 +427,29 @@ export function CoachPage() {
             </span>
           </div>
 
-          {students.length === 0 ? (
+          {students.length > 6 && (
+            <div className="border-b border-border px-4 py-2.5">
+              <label className="flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5">
+                <Search className="size-4 shrink-0 text-muted-foreground" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="جستجوی شاگرد…"
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                />
+              </label>
+            </div>
+          )}
+
+          {roster.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-              هنوز شاگردی تأیید نشده.
+              {students.length ? 'کسی با این نام نیست.' : 'هنوز شاگردی تأیید نشده.'}
             </p>
           ) : (
             <div className="divide-y divide-border">
-              {students.map((s) => {
+              {roster.map((s) => {
                 const active = s.id === currentStudentId;
+                const notes = notesCount(s.id);
                 const written = hasPlan(s.id);
                 const r = runners[s.id];
                 const logs = logsByStudent[s.id] || {};
@@ -401,10 +457,7 @@ export function CoachPage() {
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => {
-                      setCurrentStudentId(s.id);
-                      document.getElementById('editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }}
+                    onClick={() => openStudent(s.id)}
                     aria-current={active ? 'true' : undefined}
                     className={cn(
                       'relative flex w-full items-center gap-3 px-5 py-3 text-start transition-colors',
@@ -427,6 +480,12 @@ export function CoachPage() {
                         ) : (
                           <span className="text-[0.65rem] font-bold text-muted-foreground">
                             بدون برنامه
+                          </span>
+                        )}
+                        {notes > 0 && (
+                          <span className="inline-flex items-center gap-0.5 text-[0.65rem] font-bold text-primary">
+                            <MessageSquareText className="size-3" />
+                            {faNum(notes)} یادداشت
                           </span>
                         )}
                       </div>
@@ -464,11 +523,125 @@ export function CoachPage() {
                     <span className="figures w-4 shrink-0 text-end text-xs font-bold text-muted-foreground">
                       {faNum(doneCount(s.id))}
                     </span>
+                    <ChevronLeft className="size-4 shrink-0 text-muted-foreground/60" />
                   </button>
                 );
               })}
             </div>
           )}
+        </Card>
+
+        {/* The coach's own picture, and anyone who was turned away. Both are
+            housekeeping, so they sit at the far end of the page. */}
+        {profile && (
+          <Card className="p-4">
+            <AvatarPicker
+              userId={profile.id}
+              name={profile.full_name}
+              path={coachAvatar}
+              onChange={setCoachAvatar}
+            />
+          </Card>
+        )}
+
+        {rejectedUsers.length > 0 && (
+          <details className="nib border border-border bg-card/60 px-5 py-3 text-sm">
+            <summary className="cursor-pointer font-bold text-muted-foreground">
+              رد شده‌ها ({faNum(rejectedUsers.length)})
+            </summary>
+            <div className="mt-2 divide-y divide-border">
+              {rejectedUsers.map((u) => (
+                <div key={u.id} className="flex items-center gap-3 py-2.5">
+                  <Photo name={u.full_name || u.email || '?'} size={32} className="bg-muted text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm">{u.full_name || '(بدون نام)'}</div>
+                    <div className="truncate text-xs text-muted-foreground" dir="ltr">{u.email}</div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => approveOrReject(u.id, 'approved')}>
+                    تأیید
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+          </>
+        )}
+
+        {/* ONE RUNNER — back to the roster, their plan, and what they logged. */}
+        {currentStudent && (
+          <>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => (history.state?.u ? history.back() : openStudent(null, 'replace'))}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-sm font-bold text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <ArrowRight className="size-4" />
+                شاگردان
+              </button>
+              <Photo name={currentStudent.full_name || currentStudent.email || '?'} path={runners[currentStudent.id]?.avatar_path} size={40} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-bold">{currentStudent.full_name || currentStudent.email}</div>
+                <div className="figures truncate text-xs text-muted-foreground">
+                  {hasPlan(currentStudent.id) ? 'برنامه‌ی این هفته نوشته شده' : 'بدون برنامه'}
+                  {' · '}{faNum(doneCount(currentStudent.id))} تمرین در هفته
+                </div>
+              </div>
+              <a
+                href={`/app/profile?u=${currentStudent.id}`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-bold hover:bg-secondary"
+              >
+                <CircleUser className="size-4" />
+                پروفایل
+              </a>
+            </div>
+
+            <div className="flex gap-1 rounded-full bg-secondary p-1">
+              {([['plan', 'برنامه'], ['activities', 'فعالیت‌ها و نظرها']] as const).map(([t, label]) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  aria-pressed={tab === t}
+                  className={cn(
+                    'nib-pill flex-1 px-3 py-1.5 text-sm font-bold transition-all',
+                    tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'plan' ? (
+              <>
+        {/* WEEK NAV — in RTL, the right chevron goes back */}
+        <Card className="flex items-center gap-1 p-1.5">
+          <Button
+            variant="ghost" size="icon" className="size-9 rounded-full"
+            onClick={() => setWeekStart((w) => addDays(w, -7))}
+            aria-label="هفته‌ی قبل"
+          >
+            <ChevronRight className="size-5" />
+          </Button>
+          <button
+            type="button"
+            onClick={() => setWeekStart(thisWeekStart())}
+            disabled={isThisWeek}
+            title={isThisWeek ? undefined : 'برگشت به این هفته'}
+            className="min-w-0 flex-1 rounded-xl px-2 py-1 text-center transition-colors enabled:hover:bg-accent disabled:cursor-default"
+          >
+            <div className="truncate text-sm font-bold leading-tight">{weekRelativeLabel(weekStart)}</div>
+            <div className="figures mt-0.5 truncate text-[0.7rem] text-muted-foreground">{weekLabel(weekStart)}</div>
+          </button>
+          <Button
+            variant="ghost" size="icon" className="size-9 rounded-full"
+            onClick={() => setWeekStart((w) => addDays(w, 7))}
+            aria-label="هفته‌ی بعد"
+          >
+            <ChevronLeft className="size-5" />
+          </Button>
         </Card>
 
         {/* EDITOR */}
@@ -626,40 +799,24 @@ export function CoachPage() {
           </Card>
         )}
 
-        {/* The coach's own picture, and anyone who was turned away. Both are
-            housekeeping, so they sit at the far end of the page. */}
-        {profile && (
-          <Card className="p-4">
-            <AvatarPicker
-              userId={profile.id}
-              name={profile.full_name}
-              path={coachAvatar}
-              onChange={setCoachAvatar}
-            />
-          </Card>
+                {missing > 0 && (
+                  <Button variant="outline" onClick={nextUnwritten} className="mx-auto">
+                    شاگرد بعدی بدون برنامه
+                    <ChevronLeft className="size-4" />
+                  </Button>
+                )}
+              </>
+            ) : profile ? (
+              <ActivityList
+                me={{ id: profile.id, full_name: profile.full_name, avatar_path: coachAvatar, role: 'coach' }}
+                user={currentStudent.id}
+                groupByWeek
+                empty="هنوز چیزی ثبت نکرده."
+              />
+            ) : null}
+          </>
         )}
 
-        {rejectedUsers.length > 0 && (
-          <details className="nib border border-border bg-card/60 px-5 py-3 text-sm">
-            <summary className="cursor-pointer font-bold text-muted-foreground">
-              رد شده‌ها ({faNum(rejectedUsers.length)})
-            </summary>
-            <div className="mt-2 divide-y divide-border">
-              {rejectedUsers.map((u) => (
-                <div key={u.id} className="flex items-center gap-3 py-2.5">
-                  <Photo name={u.full_name || u.email || '?'} size={32} className="bg-muted text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">{u.full_name || '(بدون نام)'}</div>
-                    <div className="truncate text-xs text-muted-foreground" dir="ltr">{u.email}</div>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => approveOrReject(u.id, 'approved')}>
-                    تأیید
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </details>
-        )}
       </main>
     </div>
   );
@@ -672,19 +829,11 @@ function fingerprint(days: Day[]) {
   return JSON.stringify(trimDays(days));
 }
 
-// Read-only: what the student recorded for this day. The coach cannot edit it.
+// Read-only: what the student recorded for this day, with a way into the
+// conversation about it. The coach cannot edit the log itself.
 function StudentLog({ log }: { log?: Log }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const photo = log?.photo_path || null;
-
-  useEffect(() => {
-    let alive = true;
-    if (!photo) { setUrl(null); return; }
-    signedPhotoUrl(supabase, photo).then((u) => { if (alive) setUrl(u); });
-    return () => { alive = false; };
-  }, [photo]);
-
-  if (!log || (!log.done && !log.note && !photo)) return null;
+  const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
+  if (!log || (!log.done && !log.note && !photos.length)) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs">
@@ -698,10 +847,16 @@ function StudentLog({ log }: { log?: Log }) {
       {log.note && (
         <span dir="auto" className="min-w-0 flex-1 text-muted-foreground">{log.note}</span>
       )}
-      {url && (
-        <a href={url} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-primary hover:underline">
+      {photos.length > 0 && (
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
           <Camera className="size-3.5" />
-          عکس
+          {faNum(photos.length)}
+        </span>
+      )}
+      {log.id && (
+        <a href={`/app/activity?id=${log.id}`} className="inline-flex items-center gap-1 font-bold text-primary hover:underline">
+          <MessageSquareText className="size-3.5" />
+          نظر بده
         </a>
       )}
     </div>

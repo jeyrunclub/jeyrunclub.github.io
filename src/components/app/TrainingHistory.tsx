@@ -23,10 +23,15 @@ import { cn } from '../../lib/utils';
 
 const WEEKS = 12;
 
-export function TrainingHistory({ studentId }: { studentId: string }) {
-  const [done, setDone] = useState<Set<string> | null>(null);
+export function TrainingHistory({ studentId, days }: {
+  studentId: string;
+  /** Already-loaded ticked days (the profile has them); skips the read. */
+  days?: string[];
+}) {
+  const [done, setDone] = useState<Set<string> | null>(() => (days ? new Set(days) : null));
 
   useEffect(() => {
+    if (days) { setDone(new Set(days)); return; }
     let alive = true;
     const weeks = recentWeeks(WEEKS);
     const from = weeks[weeks.length - 1].weekStart;
@@ -37,13 +42,14 @@ export function TrainingHistory({ studentId }: { studentId: string }) {
         { maxAge: 60000, onFresh: (days: string[]) => { if (alive) setDone(new Set(days)); } })
       .then((days: string[]) => { if (alive) setDone(new Set(days)); });
     return () => { alive = false; };
-  }, [studentId]);
+  }, [studentId, days]);
 
   if (!done) return <div className="h-44 animate-pulse rounded-2xl bg-muted" />;
 
   const weeks = recentWeeks(WEEKS);
   const streak = weekStreak(done);
-  const total = done.size;
+  const first = weeks[weeks.length - 1].weekStart;
+  const total = [...done].filter((d) => d >= first).length;
   const now = today();
 
   return (

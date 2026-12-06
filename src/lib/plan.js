@@ -175,15 +175,29 @@ export async function fetchWeekPlansForStudents(supabase, weekStart) {
 
 export const PHOTO_BUCKET = 'session-photos';
 
-// { 'YYYY-MM-DD': { done, note, photo_path } } for one student's week.
+// A log row with its photos as an ordered list of paths. Logs from before
+// activity_photos existed carry one photo in photo_path; the migration copies
+// it across, and this keeps it showing even if it ran late.
+const LOG_COLUMNS = 'id, day, done, note, photo_path, activity_photos(path, position, created_at)';
+
+function withPhotos(r) {
+  const rows = [...(r.activity_photos || [])]
+    .sort((a, b) => (a.position - b.position) || String(a.created_at).localeCompare(String(b.created_at)));
+  const photos = rows.map((p) => p.path);
+  if (r.photo_path && !photos.includes(r.photo_path)) photos.unshift(r.photo_path);
+  const { activity_photos, ...rest } = r;
+  return { ...rest, photos };
+}
+
+// { 'YYYY-MM-DD': { id, done, note, photos } } for one student's week.
 export async function loadWeekLogs(supabase, studentId, weekStart) {
   const { data, error } = await supabase.from('day_logs')
-    .select('day, done, note, photo_path')
+    .select(LOG_COLUMNS)
     .eq('student_id', studentId)
     .gte('day', weekStart)
     .lte('day', addDays(weekStart, 6));
   if (error) { console.error(error); return {}; }
-  return Object.fromEntries((data || []).map((r) => [r.day, r]));
+  return Object.fromEntries((data || []).map((r) => [r.day, withPhotos(r)]));
 }
 
 // Student-only: write one day's log.
@@ -193,9 +207,9 @@ export async function saveDayLog(supabase, studentId, day, fields) {
     day,
     ...fields,
     updated_at: new Date().toISOString(),
-  }, { onConflict: 'student_id,day' }).select().maybeSingle();
+  }, { onConflict: 'student_id,day' }).select(LOG_COLUMNS).maybeSingle();
   if (error) console.error(error);
-  return { data, error };
+  return { data: data ? withPhotos(data) : data, error };
 }
 
 // Photos live under <uid>/… so the storage policy can scope them by folder.
@@ -225,13 +239,13 @@ export async function removeDayPhoto(supabase, path) {
 // Coach dashboard: how many days of a week each student has ticked off.
 export async function fetchWeekLogsForStudents(supabase, weekStart) {
   const { data, error } = await supabase.from('day_logs')
-    .select('student_id, day, done, note, photo_path')
+    .select('student_id, ' + LOG_COLUMNS)
     .gte('day', weekStart)
     .lte('day', addDays(weekStart, 6));
   if (error) { console.error(error); return {}; }
   const out = {};
   for (const r of data || []) {
-    (out[r.student_id] ||= {})[r.day] = r;
+    (out[r.student_id] ||= {})[r.day] = withPhotos(r);
   }
   return out;
 }
