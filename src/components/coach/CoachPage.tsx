@@ -73,6 +73,7 @@ export function CoachPage() {
   const [savingGoal, setSavingGoal] = useState(false);
   const [tab, setTab] = useState<'plan' | 'activities'>('plan');
   const [query, setQuery] = useState('');
+  const [loads, setLoads] = useState<Record<string, { load_week: number; load_avg4: number; km_week: number }>>({});
 
   // The coach's "profiles: coach read" policy covers every row, so read the
   // goal and record here rather than through list_all_users() — that function
@@ -148,6 +149,21 @@ export function CoachPage() {
 
   useEffect(() => { if (profile) refreshWeek(); }, [profile, refreshWeek]);
 
+  // This week's load against each runner's last four — the COROS-style flag
+  // for "too much, too soon".
+  useEffect(() => {
+    if (!profile) return;
+    supabase.rpc('coach_roster_load').then(({ data }: any) => {
+      setLoads(Object.fromEntries((data || []).map((r: any) => [r.student_id, {
+        load_week: Number(r.load_week) || 0, load_avg4: Number(r.load_avg4) || 0, km_week: Number(r.km_week) || 0,
+      }])));
+    });
+  }, [profile]);
+  const spiking = (id: string) => {
+    const l = loads[id];
+    return !!l && l.load_avg4 > 0 && l.load_week > 1.5 * l.load_avg4;
+  };
+
   // Load the draft fresh whenever the student or week changes
   useEffect(() => {
     setSavedAt(0);
@@ -192,11 +208,12 @@ export function CoachPage() {
       .map((s, i) => ({ s, i }))
       .sort((a, b) =>
         (Number(hasPlanFor(a.s.id)) - Number(hasPlanFor(b.s.id)))
+        || (Number(spiking(b.s.id)) - Number(spiking(a.s.id)))
         || (notesCount(b.s.id) - notesCount(a.s.id))
         || (a.i - b.i))
       .map(({ s }) => s);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [students, query, planByStudent, logsByStudent]);
+  }, [students, query, planByStudent, logsByStudent, loads]);
   const studentLogs = logsByStudent[currentStudentId || ''] || {};
   const hasPlan = (id: string) => hasPlanFor(id);
   function hasPlanFor(id: string) {
@@ -480,6 +497,16 @@ export function CoachPage() {
                         ) : (
                           <span className="text-[0.65rem] font-bold text-muted-foreground">
                             بدون برنامه
+                          </span>
+                        )}
+                        {isThisWeek && spiking(s.id) && (
+                          <span className="rounded-full bg-destructive/10 px-1.5 text-[0.62rem] font-bold text-destructive">
+                            جهش بار
+                          </span>
+                        )}
+                        {isThisWeek && loads[s.id]?.km_week > 0 && (
+                          <span className="figures text-[0.65rem] font-bold text-muted-foreground">
+                            {faNum(Math.round(loads[s.id].km_week * 10) / 10)} کیلومتر
                           </span>
                         )}
                         {notes > 0 && (

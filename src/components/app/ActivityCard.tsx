@@ -12,6 +12,7 @@ import { isOffline, queueLike } from '../../lib/outbox.js';
 import { Avatar } from './Avatar';
 import { DayLines, TypeBadge } from './PlanWeek';
 import { PhotoFeature, PhotoViewer } from './PhotoViewer';
+import { kmText, durationText, paceText, EFFORT, FEELINGS } from '../../lib/training.js';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Card } from '../ui/card';
 import { cn } from '../../lib/utils';
@@ -33,6 +34,10 @@ export type Activity = {
   liked_by_me: boolean;
   /** The three most recent likers, newest first. */
   likers?: { id: string; full_name: string | null; avatar_path: string | null }[];
+  distance_km?: number | string | null;
+  duration_s?: number | null;
+  effort?: number | null;
+  feeling?: number | null;
   last_comment?: {
     id: string; body: string; created_at: string;
     author_id: string; author_name: string | null; author_avatar: string | null; author_role?: string | null;
@@ -123,6 +128,8 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
             </span>
           )}
         </div>
+
+        <ActivityStats a={a} />
 
         {a.workout && (
           <div className="nib-sm mt-3 border border-border bg-secondary/40 px-3 py-2">
@@ -296,4 +303,41 @@ function likedLine(a: Activity, meId: string) {
 
 function first(name: string | null) {
   return (name || '').trim().split(/\s+/)[0] || 'یک نفر';
+}
+
+const EFFORT_TEXT: Record<string, string> = {
+  easy: 'text-easy', tempo: 'text-tempo', interval: 'text-interval', race: 'text-race',
+};
+
+// The numbers, big, under the name — what Strava leads every activity with.
+function ActivityStats({ a }: { a: Activity }) {
+  const km = Number(a.distance_km) || 0;
+  const sec = Number(a.duration_s) || 0;
+  const pace = paceText(km, sec);
+  const e = a.effort ? EFFORT[a.effort] : null;
+  const items = [
+    km ? { v: kmText(km), l: 'کیلومتر' } : null,
+    sec ? { v: durationText(sec), l: 'زمان' } : null,
+    pace ? { v: pace, l: 'سرعت /km' } : null,
+  ].filter(Boolean) as { v: string; l: string }[];
+  if (!items.length && !e && !a.feeling) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
+      {items.map((it) => (
+        <div key={it.l}>
+          <div dir="ltr" className="figures text-right text-xl font-extrabold leading-none">{it.v}</div>
+          <div className="mt-1 text-[0.62rem] font-semibold text-muted-foreground">{it.l}</div>
+        </div>
+      ))}
+      {e && (
+        <div>
+          <div dir="ltr" className={cn('figures text-right text-xl font-extrabold leading-none', EFFORT_TEXT[e.tone])}>
+            {faNum(a.effort!)}<span className="text-xs text-muted-foreground">/۱۰</span>
+          </div>
+          <div className="mt-1 text-[0.62rem] font-semibold text-muted-foreground">{e.label}</div>
+        </div>
+      )}
+      {!!a.feeling && <span className="ms-auto text-2xl leading-none" title="حالت">{FEELINGS[a.feeling - 1]}</span>}
+    </div>
+  );
 }

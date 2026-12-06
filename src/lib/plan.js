@@ -178,7 +178,7 @@ export const PHOTO_BUCKET = 'session-photos';
 // A log row with its photos as an ordered list of paths. Logs from before
 // activity_photos existed carry one photo in photo_path; the migration copies
 // it across, and this keeps it showing even if it ran late.
-const LOG_COLUMNS = 'id, day, done, note, photo_path, activity_photos(path, position, created_at)';
+const LOG_COLUMNS = 'id, day, done, note, photo_path, distance_km, duration_s, effort, feeling, activity_photos(path, position, created_at)';
 
 function withPhotos(r) {
   const rows = [...(r.activity_photos || [])]

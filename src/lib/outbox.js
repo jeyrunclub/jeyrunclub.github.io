@@ -104,6 +104,21 @@ export async function queueLike(owner, logId, on) {
   await putOp({ key: `like:${owner}:${logId}`, owner, kind: 'like', logId, on, at: Date.now() });
 }
 
+// ---------- one write, online or not ----------
+
+// Save fields on a day's log now if we can, or keep them for later. Returns
+// the saved row ({ data }), or { queued: true } when it is waiting, or an
+// error the server gave.
+export async function writeDayLog(owner, day, fields) {
+  if (!isOffline()) {
+    const { data, error } = await saveDayLog(supabase, owner, day, fields);
+    if (!error) return { data, queued: false, error: null };
+    if (!networkError(error)) return { data: null, queued: false, error };
+  }
+  await queueDayLog(owner, day, fields);
+  return { data: null, queued: true, error: null };
+}
+
 // ---------- sending ----------
 
 let flushing = null;

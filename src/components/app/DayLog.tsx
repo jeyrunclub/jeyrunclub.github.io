@@ -21,6 +21,7 @@ import {
   isOffline, queueDayLog, queuePhoto, pending, dropQueued, OUTBOX_EVENT,
 } from '../../lib/outbox.js';
 import { PhotoGrid, PhotoViewer } from './PhotoViewer';
+import { LogDetails, type Details } from './LogDetails';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
@@ -33,9 +34,36 @@ export type Log = {
   note: string | null;
   photo_path?: string | null;
   photos?: string[];
+  distance_km?: number | string | null;
+  duration_s?: number | null;
+  effort?: number | null;
+  feeling?: number | null;
   /** Changed on this phone and not yet sent. */
   queued?: boolean;
 };
+
+// The log's numbers as the form edits them, and back.
+function toDetails(log?: Log): Details {
+  const s = Number(log?.duration_s) || 0;
+  return {
+    km: log?.distance_km ? String(Number(log.distance_km)) : '',
+    mins: s ? String(Math.floor(s / 60)) : '',
+    secs: s ? String(s % 60).padStart(2, '0') : '',
+    effort: log?.effort ?? null,
+    feeling: log?.feeling ?? null,
+  };
+}
+
+function fromDetails(d: Details) {
+  const km = Number(d.km);
+  const s = (Number(d.mins) || 0) * 60 + (Number(d.secs) || 0);
+  return {
+    distance_km: km > 0 && km <= 400 ? Math.round(km * 100) / 100 : null,
+    duration_s: s > 0 && s <= 172800 ? s : null,
+    effort: d.effort || null,
+    feeling: d.feeling || null,
+  };
+}
 
 const MAX_BYTES = 10 * 1024 * 1024; // matches the bucket's file_size_limit
 
@@ -56,6 +84,8 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
 
   const [note, setNote] = useState(log?.note || '');
+  const [details, setDetails] = useState<Details>(() => toDetails(log));
+  const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState<'' | 'done' | 'note' | 'photo'>('');
   const [error, setError] = useState<string | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -65,6 +95,9 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
 
   // Reset the draft when the day changes under us
   useEffect(() => { setNote(log?.note || ''); setError(null); }, [day, log?.note]);
+  useEffect(() => { setDetails(toDetails(log)); },
+    [day, log?.distance_km, log?.duration_s, log?.effort, log?.feeling]);
+  useEffect(() => { setShowDetails(false); }, [day]);
 
   // The bucket is private: sign every photo, in one request.
   useEffect(() => {
@@ -97,7 +130,11 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
     };
   }, [studentId, day]);
 
-  const noteDirty = note.trim() !== (log?.note || '').trim();
+  const saved = fromDetails(toDetails(log));
+  const draft = fromDetails(details);
+  const detailsDirty = JSON.stringify(saved) !== JSON.stringify(draft);
+  const hasDetails = Object.values(saved).some((v) => v !== null);
+  const noteDirty = note.trim() !== (log?.note || '').trim() || detailsDirty;
 
   async function write(fields: Partial<Log>, kind: 'done' | 'note') {
     setBusy(kind);
@@ -112,6 +149,8 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
       if (!err) {
         onChange(day, {
           id: data?.id, day, done: data?.done ?? false, note: data?.note ?? null, photos: data?.photos || [],
+          distance_km: data?.distance_km ?? null, duration_s: data?.duration_s ?? null,
+          effort: data?.effort ?? null, feeling: data?.feeling ?? null,
         });
         return true;
       }
@@ -222,6 +261,23 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
         {log?.queued && <CloudOff className="size-4 shrink-0 text-muted-foreground" aria-label="در انتظار اتصال" />}
       </button>
 
+      {/* How far, how long, how hard — after the tick, and only if wanted. */}
+      {(done || hasDetails) && (
+        showDetails || hasDetails ? (
+          <div className="rise mt-3">
+            <LogDetails value={details} onChange={setDetails} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowDetails(true)}
+            className="nib-sm mt-3 flex w-full items-center justify-center gap-1.5 border border-dashed border-border py-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+          >
+            + مسافت، زمان و سختی
+          </button>
+        )
+      )}
+
       {/* How it went */}
       <div className="mt-3">
         <Textarea
@@ -236,11 +292,11 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
           <div className="mt-2 flex justify-end">
             <Button
               size="sm"
-              onClick={() => write({ note: note.trim() || null }, 'note')}
+              onClick={() => write({ note: note.trim() || null, ...draft }, 'note')}
               disabled={busy === 'note'}
             >
               {busy === 'note' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              ذخیره‌ی یادداشت
+              ذخیره
             </Button>
           </div>
         )}

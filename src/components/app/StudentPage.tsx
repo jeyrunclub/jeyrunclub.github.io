@@ -9,7 +9,11 @@ import {
 import { sessionType, typeClasses } from '../../lib/session-type.js';
 import { getProfile, forgetProfile, getSessionUser } from '../../lib/session.js';
 import { swr, put, drop } from '../../lib/cache.js';
-import { startOutbox, OUTBOX_EVENT } from '../../lib/outbox.js';
+import { startOutbox, OUTBOX_EVENT, writeDayLog } from '../../lib/outbox.js';
+import { fetchMemberProfile } from '../../lib/activities.js';
+import { sessionLoad } from '../../lib/training.js';
+import { TodayHero } from './TodayHero';
+import { WeekRings, type Week } from './TrainingCharts';
 import { AppHeader } from './AppHeader';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -43,6 +47,8 @@ export function StudentPage() {
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selected, setSelected] = useState(() => dayIndexOf(today(), thisWeekStart()));
   const [synced, setSynced] = useState(0);
+  const [pastWeeks, setPastWeeks] = useState<Week[]>([]);
+  const [ticking, setTicking] = useState(false);
 
   // Boot / auth
   useEffect(() => {
@@ -104,6 +110,19 @@ export function StudentPage() {
     return () => { alive = false; };
   }, [uid, weekStart, synced]);
 
+  // Last week's numbers, for the rings to compare against.
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    const apply = (m: any) => { if (alive && m?.weeks) setPastWeeks(m.weeks); };
+    swr(`member:${uid}`, async () => {
+      const { profile: m, error } = await fetchMemberProfile(supabase, uid);
+      if (error) throw error;
+      return m;
+    }, { maxAge: 60000, onFresh: apply }).then(apply).catch(() => {});
+    return () => { alive = false; };
+  }, [uid]);
+
   // Changes made offline have just been sent: read the week again so it shows
   // the server's copy (and the "waiting" marks go away).
   useEffect(() => {
@@ -132,6 +151,57 @@ export function StudentPage() {
   const doneCount = Object.values(logs).filter((l) => l.done).length;
   const selectedIso = addDays(weekStart, selected);
   const firstName = (profile?.full_name || '').trim().split(/\s+/)[0] || '';
+  const todayIso = today();
+  const todayLog = logs[todayIso];
+
+  // This week, from what is on the page now, so a tick moves the rings at once.
+  const thisWeek: Week = useMemo(() => {
+    const vals = Object.values(logs).filter((l) => l.done);
+    return {
+      week_start: weekStart,
+      sessions: vals.length,
+      km: vals.reduce((a, l) => a + (Number(l.distance_km) || 0), 0),
+      minutes: Math.round(vals.reduce((a, l) => a + (Number(l.duration_s) || 0), 0) / 60),
+      load: vals.reduce((a, l) => a + sessionLoad(l), 0),
+      planned: sessionCount,
+    };
+  }, [logs, weekStart, sessionCount]);
+  const ringWeeks = useMemo(
+    () => [...pastWeeks.filter((w) => w.week_start < weekStart).map((w) => ({ ...w, km: Number(w.km), load: Number(w.load) })), thisWeek],
+    [pastWeeks, thisWeek, weekStart],
+  );
+
+  function setLog(d: string, l: Log) {
+    const next = { ...logs, [d]: l };
+    setLogs(next);
+    // Kept rather than dropped, so a change made offline is still there the
+    // next time the page opens offline.
+    if (profile) {
+      put(`week:${profile.id}:${weekStart}`, { days, text, logs: next });
+      drop(`acts:${profile.id}`);
+      drop(`member:${profile.id}`);
+      drop('acts:all');
+    }
+  }
+
+  // The big button in the header: today, done or not.
+  async function tickToday() {
+    if (!profile) return;
+    setTicking(true);
+    const on = !todayLog?.done;
+    const { data, queued, error } = await writeDayLog(profile.id, todayIso, { done: on });
+    setTicking(false);
+    if (error) return;
+    setLog(todayIso, data
+      ? { ...data, day: todayIso }
+      : { ...(todayLog || { note: null }), done: on, day: todayIso, queued });
+    // Straight to the log underneath, where the details and a photo go.
+    if (on) {
+      setView('day');
+      setSelected(dayIndexOf(todayIso, weekStart));
+      setTimeout(() => document.getElementById('day-log')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+    }
+  }
 
   if (loading) {
     return (
@@ -151,7 +221,20 @@ export function StudentPage() {
     <div className="min-h-screen">
       <AppHeader isCoach={false} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
-        {/* HERO */}
+        {/* TODAY — this week opens on today's session and one big tick; other
+            weeks keep the plain greeting. */}
+        {isThisWeek && !legacy && todayIndex >= 0 ? (
+          <TodayHero
+            name={profile.full_name}
+            avatar={profile.avatar_path}
+            workout={days[todayIndex]?.workout || ''}
+            note={days[todayIndex]?.note || ''}
+            done={!!todayLog?.done}
+            busy={ticking}
+            onTick={tickToday}
+            weekDots={days.map((d, i) => (logs[addDays(weekStart, i)]?.done ? 2 : dayIsEmpty(d) ? 0 : 1))}
+          />
+        ) : (
         <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
           <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
           <span aria-hidden className="pointer-events-none absolute -top-20 -start-12 size-52 rounded-full bg-white/15 blur-3xl" />
@@ -203,6 +286,17 @@ export function StudentPage() {
             </div>
           </div>
         </section>
+        )}
+
+        {isThisWeek && !loadingPlan && (
+          <Card className="p-5">
+            <div className="mb-4 flex items-baseline justify-between">
+              <h3 className="display text-xl">این هفته</h3>
+              <span className="text-xs text-muted-foreground">در برابر هفته‌ی قبل</span>
+            </div>
+            <WeekRings weeks={ringWeeks} />
+          </Card>
+        )}
 
         <EventCard />
 
@@ -332,7 +426,7 @@ export function StudentPage() {
             </div>
 
             {/* The session and its log in one card. */}
-            <div key={selected} className="rise nib overflow-hidden border border-border bg-card shadow-sm">
+            <div key={selected} id="day-log" className="rise nib scroll-mt-20 overflow-hidden border border-border bg-card shadow-sm">
               <DayCard
                 day={days[selected]}
                 index={selected}
@@ -345,15 +439,7 @@ export function StudentPage() {
                 day={selectedIso}
                 log={logs[selectedIso]}
                 me={{ id: profile.id, full_name: profile.full_name, avatar_path: profile.avatar_path, role: profile.role }}
-                onChange={(d, l) => {
-                  const next = { ...logs, [d]: l };
-                  setLogs(next);
-                  // Kept rather than dropped, so a change made offline is
-                  // still there the next time the page opens offline.
-                  put(`week:${profile.id}:${weekStart}`, { days, text, logs: next });
-                  drop(`acts:${profile.id}`);
-                  drop('acts:all');
-                }}
+                onChange={setLog}
                 bare
               />
             </div>

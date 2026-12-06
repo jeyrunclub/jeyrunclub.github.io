@@ -12,7 +12,10 @@ import { getProfile, getSessionUser } from '../../lib/session.js';
 import { fetchMemberProfile } from '../../lib/activities.js';
 import { swr, drop } from '../../lib/cache.js';
 import { startOutbox } from '../../lib/outbox.js';
-import { faNum } from '../../lib/plan.js';
+import { faNum, weekStreak } from '../../lib/plan.js';
+import { WeekRecap } from './WeekRecap';
+import { LoadChart, type Week } from './TrainingCharts';
+import { Badges } from './Badges';
 import { AppHeader } from './AppHeader';
 import { Avatar, AvatarPicker } from './Avatar';
 import { RunnerStats } from './RunnerStats';
@@ -28,6 +31,8 @@ type Member = {
   done_total: number; done_week: number; done_4w: number; done_year: number;
   planned_4w: number; done_planned_4w: number; photo_count: number;
   done_days: string[];
+  total_km?: number; longest_km?: number; best_streak?: number; perfect_weeks?: number;
+  week_longest_km?: number; weeks?: Week[];
 };
 
 export function ProfilePage() {
@@ -35,6 +40,7 @@ export function ProfilePage() {
   const [target, setTarget] = useState<string | null>(null);
   const [member, setMember] = useState<Member | null | undefined>(undefined);
   const [editing, setEditing] = useState(false);
+  const [metric, setMetric] = useState<'load' | 'km'>('load');
 
   useEffect(() => {
     (async () => {
@@ -170,6 +176,16 @@ export function ProfilePage() {
 
             {member.role !== 'coach' && (
               <>
+                {/* THE WEEK, as a poster to share */}
+                {member.weeks?.length ? (
+                  <WeekRecap
+                    name={member.full_name}
+                    week={toWeek(member.weeks[member.weeks.length - 1])}
+                    streak={weekStreak(new Set(member.done_days))}
+                    longest={Number(member.week_longest_km) || 0}
+                  />
+                ) : null}
+
                 {/* STATS */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Stat n={member.done_week} label="این هفته" />
@@ -179,6 +195,43 @@ export function ProfilePage() {
                 </div>
 
                 <Completion done={member.done_planned_4w} planned={member.planned_4w} />
+
+                {/* LOAD — eight weeks against the four-week average */}
+                {member.weeks?.length ? (
+                  <Card className="p-5">
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <h3 className="display text-xl">{metric === 'load' ? 'بار تمرین' : 'کیلومتر'}</h3>
+                      <div className="flex gap-0.5 rounded-full bg-secondary p-0.5">
+                        {([['load', 'بار'], ['km', 'کیلومتر']] as const).map(([k, l]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setMetric(k)}
+                            aria-pressed={metric === k}
+                            className={cn(
+                              'nib-pill px-3 py-1 text-xs font-bold transition-all',
+                              metric === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
+                            )}
+                          >
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <LoadChart weeks={member.weeks.map(toWeek)} metric={metric} />
+                    {member.weeks.every((w) => !Number(w.load)) && (
+                      <p className="mt-3 text-center text-xs text-muted-foreground">
+                        {isMe
+                          ? 'بعد از هر تمرین، زمان و سختی را هم بنویس تا بار تمرینت اینجا ساخته شود.'
+                          : 'هنوز زمان و سختی تمرین‌ها ثبت نشده.'}
+                      </p>
+                    )}
+                  </Card>
+                ) : null}
+
+                <Card className="p-5">
+                  <Badges member={{ ...member, total_km: Number(member.total_km) || 0, longest_km: Number(member.longest_km) || 0 }} />
+                </Card>
 
                 <TrainingHistory studentId={member.id} days={member.done_days} />
 
@@ -240,4 +293,12 @@ function joined(iso: string) {
   try {
     return new Date(iso).toLocaleDateString('fa-IR', { month: 'long', year: 'numeric' });
   } catch { return ''; }
+}
+
+// Numbers come back from Postgres as strings where they are numeric.
+function toWeek(w: any): Week {
+  return {
+    week_start: w.week_start, sessions: Number(w.sessions) || 0, km: Number(w.km) || 0,
+    minutes: Number(w.minutes) || 0, load: Number(w.load) || 0, planned: Number(w.planned) || 0,
+  };
 }
