@@ -14,6 +14,8 @@ import { startOutbox, OUTBOX_EVENT, writeDayLog } from '../../lib/outbox.js';
 import { fetchMemberProfile } from '../../lib/activities.js';
 import { sessionLoad } from '../../lib/training.js';
 import { TodayHero } from './TodayHero';
+import { GameBar, celebrateTick } from './GameBar';
+import { xpForDay } from '../../lib/game.js';
 import { WeekRings, type Week } from './TrainingCharts';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -207,6 +209,15 @@ export function StudentPage() {
     setLog(todayIso, data
       ? { ...data, day: todayIso }
       : { ...(todayLog || { note: null }), done: on, day: todayIso, queued });
+    if (on) {
+      const l = data || todayLog;
+      celebrateTick(profile.id, xpForDay({
+        planned: !dayIsEmpty(days[todayIndex] || { workout: '', note: '' }),
+        details: !!(l?.distance_km || (l?.duration_s && l?.effort)),
+        photo: !!l?.photos?.length,
+        note: !!(l?.note || l?.private_note),
+      }));
+    }
     // Straight to the log underneath, where the details and a photo go.
     if (on) {
       setView('day');
@@ -297,6 +308,8 @@ export function StudentPage() {
           </div>
         </section>
         )}
+
+        {isThisWeek && <GameBar uid={profile.id} />}
 
         {isThisWeek && !loadingPlan && (
           <Card className="p-5">
@@ -449,6 +462,7 @@ export function StudentPage() {
                 day={selectedIso}
                 log={logs[selectedIso]}
                 me={{ id: profile.id, full_name: profile.full_name, avatar_path: profile.avatar_path, role: profile.role }}
+                planned={!dayIsEmpty(days[selected])}
                 onChange={setLog}
                 bare
               />

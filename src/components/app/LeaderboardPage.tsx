@@ -10,9 +10,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { navigate } from '../../lib/router.js';
-import { Flame, Timer, Trophy, ChevronLeft } from 'lucide-react';
+import { Flame, Timer, Trophy, ChevronLeft, Zap } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { fetchLeaderboard, prSeconds, faNum } from '../../lib/plan.js';
+import { fetchLeague, levelFor } from '../../lib/game.js';
 import { getProfile, getSessionUser, cachedProfile } from '../../lib/session.js';
 import { swr, peek } from '../../lib/cache.js';
 import { Avatar } from './Avatar';
@@ -28,7 +29,7 @@ type Row = {
   done_week: number;
 };
 
-type Mode = 'sessions' | 'pr';
+type Mode = 'league' | 'sessions' | 'pr';
 
 // Gold, silver, bronze — the only place the palette bends, because a podium
 // reads wrong in any other colours.
@@ -45,7 +46,19 @@ export function LeaderboardPage() {
     boot.cp ? { id: boot.cp.id, full_name: boot.cp.full_name, avatar_path: boot.cp.avatar_path ?? null } : null);
   const [isCoach, setIsCoach] = useState(boot.cp?.role === 'coach');
   const [rows, setRows] = useState<Row[]>(boot.rows || []);
-  const [mode, setMode] = useState<Mode>('sessions');
+  const [mode, setMode] = useState<Mode>('league');
+  // This week's XP league: its own read, cached like the board.
+  const [league, setLeague] = useState<any[] | null>(() => peek('league') || null);
+  useEffect(() => {
+    let alive = true;
+    const apply = (r: any[] | null) => { if (alive && r) setLeague(r); };
+    swr('league', async () => {
+      const r = await fetchLeague(supabase);
+      if (!r) throw new Error('no league');
+      return r;
+    }, { maxAge: 20000, onFresh: apply }).then(apply).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -74,6 +87,7 @@ export function LeaderboardPage() {
   }, []);
 
   const ordered = useMemo(() => {
+    if (mode === 'league') return (league || []) as any[]; // ordered by XP this week
     if (mode === 'sessions') return rows; // already ordered by the function
     // Fastest first; anyone without a readable time goes to the bottom.
     return [...rows].sort((a, b) => {
@@ -84,13 +98,14 @@ export function LeaderboardPage() {
       if (y === null) return -1;
       return x - y;
     });
-  }, [rows, mode]);
+  }, [rows, mode, league]);
 
   // Only rows that actually carry the measure get a rank number.
   const ranked = useMemo(() => {
     let n = 0;
     return ordered.map((r) => {
-      const counts = mode === 'sessions' ? r.done_total > 0 : prSeconds(r.pr_10k) !== null;
+      const counts = mode === 'league' ? (r as any).xp_week > 0
+        : mode === 'sessions' ? r.done_total > 0 : prSeconds(r.pr_10k) !== null;
       return { row: r, rank: counts ? ++n : null };
     });
   }, [ordered, mode]);
@@ -114,9 +129,11 @@ export function LeaderboardPage() {
           <div className="relative">
             <h1 className="display mt-1 text-3xl">قهرمان‌های جیران</h1>
             <p className="mt-1 text-sm text-white/85">
-              {mode === 'sessions'
-                ? 'بر اساس تعداد تمرین‌هایی که ثبت شده.'
-                : 'بر اساس رکورد ۱۰ کیلومتر.'}
+              {mode === 'league'
+                ? 'لیگ این هفته: XP از شنبه تا جمعه. هر شنبه از صفر!'
+                : mode === 'sessions'
+                  ? 'بر اساس تعداد تمرین‌هایی که ثبت شده.'
+                  : 'بر اساس رکورد ۱۰ کیلومتر.'}
             </p>
           </div>
         </section>
@@ -143,14 +160,14 @@ export function LeaderboardPage() {
 
         {/* Mode switch */}
         <div className="flex gap-1 self-center rounded-full border border-border bg-card p-1 shadow-sm">
-          {([['sessions', 'تمرین‌ها', Flame], ['pr', 'رکورد ۱۰k', Timer]] as const).map(
+          {([['league', 'لیگ هفته', Zap], ['sessions', 'تمرین‌ها', Flame], ['pr', 'رکورد ۱۰k', Timer]] as const).map(
             ([v, label, I]) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setMode(v)}
                 className={cn(
-                  'nib-pill inline-flex items-center gap-1.5 px-5 py-1.5 text-sm font-bold transition-all',
+                  'nib-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-bold transition-all sm:px-5',
                   mode === v
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -206,7 +223,9 @@ export function LeaderboardPage() {
                       )}
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      {mode === 'sessions'
+                      {mode === 'league'
+                        ? `${levelFor((row as any).xp_total).icon} ${levelFor((row as any).xp_total).name}${(row as any).streak > 0 ? ` — 🔥 ${faNum((row as any).streak)}` : ''}`
+                        : mode === 'sessions'
                         ? row.done_week > 0
                           ? `${faNum(row.done_week)} تمرین در ۷ روز گذشته`
                           : 'این هفته هنوز تمرینی ثبت نشده'
@@ -216,7 +235,12 @@ export function LeaderboardPage() {
                     </div>
                   </div>
 
-                  {mode === 'sessions' ? (
+                  {mode === 'league' ? (
+                    <span className="figures shrink-0 text-end">
+                      <span className="block text-xl font-extrabold leading-none tabular-nums">{faNum((row as any).xp_week)}</span>
+                      <span className="text-[0.6rem] font-bold text-muted-foreground">XP</span>
+                    </span>
+                  ) : mode === 'sessions' ? (
                     <span className="figures shrink-0 text-xl font-extrabold tabular-nums">
                       {faNum(row.done_total)}
                     </span>
@@ -238,7 +262,9 @@ export function LeaderboardPage() {
         )}
 
         <p className="text-center text-xs text-muted-foreground">
-          {mode === 'sessions'
+          {mode === 'league'
+            ? 'هر جلسه ۱۰ XP؛ جلسه‌ی برنامه +۵، مسافت/زمان +۵، عکس +۳، یادداشت +۲.'
+            : mode === 'sessions'
             ? 'هر روزی که در برنامه‌ات «انجام شد» بزنی، یک تمرین به حساب تو اضافه می‌شود.'
             : 'رکوردت را در پروفایلت (ویرایش پروفایل) ثبت کن تا اینجا دیده شود.'}
         </p>

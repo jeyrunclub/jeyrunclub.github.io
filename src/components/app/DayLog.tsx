@@ -25,6 +25,8 @@ import { LogDetails, type Details } from './LogDetails';
 import { PainQuestion, SkipQuestion, NotePrivacy, type Pain, type Skip } from './CheckIn';
 import { writeDayLog, writeCheckin } from '../../lib/outbox.js';
 import { today as todayIso } from '../../lib/plan.js';
+import { celebrateTick } from './GameBar';
+import { xpForDay } from '../../lib/game.js';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
@@ -79,7 +81,7 @@ const MAX_BYTES = 10 * 1024 * 1024; // matches the bucket's file_size_limit
 const looksOffline = (err: any) =>
   isOffline() || /fetch|network|load failed/i.test(String(err?.message || err || ''));
 
-export function DayLog({ studentId, day, log, onChange, bare, me }: {
+export function DayLog({ studentId, day, log, onChange, bare, me, planned }: {
   studentId: string;
   day: string;
   log: Log | undefined;
@@ -88,6 +90,8 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   bare?: boolean;
   /** For the comment thread. */
   me?: Me;
+  /** Whether the coach planned a session this day (worth more XP). */
+  planned?: boolean;
 }) {
   const done = !!log?.done;
   const photos = log?.photos || (log?.photo_path ? [log.photo_path] : []);
@@ -288,7 +292,19 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
       {/* Did it */}
       <button
         type="button"
-        onClick={() => write({ done: !done }, 'done')}
+        onClick={async (e) => {
+          const on = !done;
+          const at = { x: e.clientX, y: e.clientY };
+          const ok = await write({ done: on }, 'done');
+          if (ok && on) {
+            celebrateTick(studentId, xpForDay({
+              planned: !!planned,
+              details: !!(log?.distance_km || (log?.duration_s && log?.effort)),
+              photo: photos.length > 0,
+              note: !!(log?.note || log?.private_note),
+            }), at);
+          }
+        }}
         disabled={busy === 'done'}
         aria-pressed={done}
         className={cn(

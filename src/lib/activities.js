@@ -116,8 +116,10 @@ export const MAX_PHOTOS = 6;
 // grey boxes while it asks for the same links again.
 const signed = new Map(); // path -> { url, until }
 
+/** @param {string[]} paths @returns {Record<string, string>} */
 export function cachedSignedUrls(paths) {
   const now = Date.now();
+  /** @type {Record<string, string>} */
   const out = {};
   for (const p of paths || []) {
     const hit = p && signed.get(p);
@@ -126,6 +128,7 @@ export function cachedSignedUrls(paths) {
   return out;
 }
 
+/** @param {any} supabase @param {string[]} paths @returns {Promise<Record<string, string>>} */
 export async function signedSessionUrls(supabase, paths, seconds = 3600) {
   const wanted = [...new Set((paths || []).filter(Boolean))];
   if (!wanted.length) return {};

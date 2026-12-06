@@ -17,6 +17,10 @@ import { faNum, weekStreak } from '../../lib/plan.js';
 import { WeekRecap } from './WeekRecap';
 import { LoadChart, type Week } from './TrainingCharts';
 import { Badges } from './Badges';
+import { GameBar } from './GameBar';
+import { setReminders } from '../../lib/game.js';
+import { forgetProfile } from '../../lib/session.js';
+import { BellRing } from 'lucide-react';
 import { Avatar, AvatarPicker } from './Avatar';
 import { RunnerStats } from './RunnerStats';
 import { TrainingHistory } from './TrainingHistory';
@@ -169,6 +173,7 @@ export function ProfilePage() {
                     onChange={(path: string | null) => { setMember({ ...member, avatar_path: path }); drop(`member:${me.id}`); }}
                   />
                 </Card>
+                {member.role !== 'coach' && <ReminderSwitch userId={me.id} />}
                 {member.role !== 'coach' && (
                   <RunnerStats
                     studentId={me.id}
@@ -194,6 +199,8 @@ export function ProfilePage() {
                     longest={Number(member.week_longest_km) || 0}
                   />
                 ) : null}
+
+                <GameBar uid={member.id} />
 
                 {/* STATS */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -310,4 +317,36 @@ function toWeek(w: any): Week {
     week_start: w.week_start, sessions: Number(w.sessions) || 0, km: Number(w.km) || 0,
     minutes: Number(w.minutes) || 0, load: Number(w.load) || 0, planned: Number(w.planned) || 0,
   };
+}
+
+// The 07:00 nudge, on or off. Stored on the runner's own profile row.
+function ReminderSwitch({ userId }: { userId: string }) {
+  const [on, setOn] = useState<boolean>(() => cachedProfile()?.reminders !== false);
+  const [busy, setBusy] = useState(false);
+  async function toggle() {
+    const next = !on;
+    setOn(next); setBusy(true);
+    const { error } = await setReminders(supabase, userId, next);
+    setBusy(false);
+    if (error) setOn(!next); else forgetProfile();
+  }
+  return (
+    <Card className="flex items-center gap-3 p-4">
+      <BellRing className="size-5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <b className="block text-sm">یادآور صبح (۷:۰۰)</b>
+        <span className="block text-xs text-muted-foreground">روزهایی که تمرین داری، جیران صبح یادت می‌اندازد.</span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={busy}
+        onClick={toggle}
+        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', on ? 'bg-primary' : 'bg-muted-foreground/30')}
+      >
+        <span className={cn('absolute top-1 size-5 rounded-full bg-white shadow transition-all', on ? 'start-6' : 'start-1')} />
+      </button>
+    </Card>
+  );
 }
