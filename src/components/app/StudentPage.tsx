@@ -152,8 +152,8 @@ export function StudentPage() {
       <AppHeader isCoach={false} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
         {/* HERO */}
-        <section className="rise nib relative overflow-hidden hero p-6 text-white shadow-lg shadow-brand-600/25">
-          <span aria-hidden className="tiles pointer-events-none absolute inset-0" />
+        <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
+          <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
           <span aria-hidden className="pointer-events-none absolute -top-20 -start-12 size-52 rounded-full bg-white/15 blur-3xl" />
           <span aria-hidden className="pointer-events-none absolute -bottom-24 -end-10 size-48 rounded-full bg-black/15 blur-3xl" />
           <img

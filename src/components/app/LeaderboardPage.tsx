@@ -109,8 +109,8 @@ export function LeaderboardPage() {
     <div className="min-h-screen">
       <AppHeader isCoach={isCoach} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-20 pt-6">
-        <section className="rise nib relative overflow-hidden hero p-6 text-white shadow-lg shadow-brand-600/25">
-          <span aria-hidden className="tiles pointer-events-none absolute inset-0" />
+        <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
+          <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
           <div className="relative">
             <h1 className="display mt-1 text-3xl">قهرمان‌های جیران</h1>
             <p className="mt-1 text-sm text-white/85">

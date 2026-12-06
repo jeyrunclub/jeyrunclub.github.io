@@ -27,12 +27,10 @@ export function BottomNav({ isCoach = false }: { isCoach?: boolean }) {
   return (
     <nav
       aria-label="ناوبری"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.6rem)' }}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-background/90 backdrop-blur-xl"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {/* Floating, so the page runs under it and the bar reads as a tool in
-          the hand rather than the floor of the screen. */}
-      <div className="nib pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 border border-border bg-card/85 p-1.5 shadow-[0_10px_40px_-10px_rgba(15,26,46,0.35)] backdrop-blur-xl">
+      <div className="mx-auto flex max-w-md items-stretch">
         {links.map((l) => {
           const active = (pending ?? path) === l.href;
           return (
@@ -43,8 +41,8 @@ export function BottomNav({ isCoach = false }: { isCoach?: boolean }) {
               onClick={() => setPending(l.href)}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'nib-sm relative flex flex-1 flex-col items-center gap-0.5 py-2 transition-all',
-                active ? 'bg-accent text-primary' : 'text-muted-foreground active:scale-95',
+                'relative flex flex-1 flex-col items-center gap-1 py-2.5 transition-colors',
+                active ? 'text-primary' : 'text-muted-foreground',
               )}
             >
               <span className="relative">
@@ -56,7 +54,10 @@ export function BottomNav({ isCoach = false }: { isCoach?: boolean }) {
                   />
                 )}
               </span>
-              <span className={cn('text-[0.66rem]', active && 'font-bold')}>{l.label}</span>
+              <span className={cn('text-[0.68rem]', active && 'font-bold')}>{l.label}</span>
+              {active && (
+                <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-primary" />
+              )}
             </a>
           );
         })}

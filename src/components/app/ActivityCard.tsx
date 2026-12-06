@@ -9,7 +9,6 @@ import { fetchActivityLikers, setActivityLike } from '../../lib/activities.js';
 import { faDateShort, DAYS_FA, faNum } from '../../lib/plan.js';
 import { faSince } from '../../lib/feed.js';
 import { isOffline, queueLike } from '../../lib/outbox.js';
-import { sessionType, typeClasses } from '../../lib/session-type.js';
 import { Avatar } from './Avatar';
 import { DayLines, TypeBadge } from './PlanWeek';
 import { PhotoGrid, PhotoViewer } from './PhotoViewer';
@@ -51,7 +50,6 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
   const [open, setOpen] = useState(openAtFirst);
   const [viewer, setViewer] = useState<number | null>(null);
   const [likers, setLikers] = useState<any[] | null | false>(false);
-  const [popped, setPopped] = useState(0);
   const mine = a.student_id === me.id;
   const canLike = !mine;
 
@@ -59,7 +57,6 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
   // outbox and the heart stays lit.
   async function toggleLike() {
     const on = !a.liked_by_me;
-    if (on) setPopped((n) => n + 1);
     const next = { ...a, liked_by_me: on, like_count: Math.max(0, a.like_count + (on ? 1 : -1)) };
     onChange?.(next);
     if (isOffline()) { await queueLike(me.id, a.id, on); return; }
@@ -76,14 +73,9 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
   }
 
   const photoUrls = a.photos.map((p) => urls[p]);
-  const type = sessionType(a.workout);
-  const tc = typeClasses(type);
 
   return (
-    <Card className="relative overflow-hidden">
-      {/* The session's colour down the leading edge: a week of the club's
-          runs reads at a glance as easy, tempo, long, intervals. */}
-      <span aria-hidden className={cn('absolute inset-y-0 start-0 w-1', type ? tc.rail : 'bg-border')} />
+    <Card className="overflow-hidden">
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-2.5">
           {showAuthor && (
@@ -121,7 +113,7 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
         </div>
 
         {a.workout && (
-          <div className={cn('nib-sm mt-3 px-3 py-2', tc.bg)}>
+          <div className="nib-sm mt-3 border border-border bg-secondary/40 px-3 py-2">
             <TypeBadge workout={a.workout} className="mb-1" />
             <DayLines text={a.workout} className="text-xs text-muted-foreground" />
           </div>
@@ -152,7 +144,7 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
               !canLike && 'cursor-default',
             )}
           >
-            <Heart key={popped} className={cn('size-4', a.liked_by_me && 'fill-current', popped > 0 && a.liked_by_me && 'heart-pop')} />
+            <Heart className={cn('size-4', a.liked_by_me && 'fill-current')} />
           </button>
           {a.like_count > 0 && (
             <button

@@ -266,8 +266,8 @@ export function EventPage() {
         ) : (
           <>
             {/* HERO */}
-            <section className="rise nib relative overflow-hidden hero p-6 text-white shadow-lg shadow-brand-600/25">
-              <span aria-hidden className="tiles pointer-events-none absolute inset-0" />
+            <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
+              <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
               <div className="relative">
                 <p className="text-xs font-semibold text-white/75">رکوردگیری</p>
                 <h1 className="display mt-1 text-3xl">{ev.title}</h1>
