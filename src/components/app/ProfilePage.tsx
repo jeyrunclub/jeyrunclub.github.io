@@ -6,7 +6,7 @@
 // private club, so every member can open every other member's page.
 
 import { useEffect, useState } from 'react';
-import { CalendarDays, Pencil, Target, Timer, ChevronDown } from 'lucide-react';
+import { CalendarDays, Pencil, Target, Timer, ChevronDown, Zap, CalendarRange, Sun, Infinity as All } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { getProfile, getSessionUser } from '../../lib/session.js';
 import { fetchMemberProfile } from '../../lib/activities.js';
@@ -85,8 +85,8 @@ export function ProfilePage() {
         ) : (
           <>
             {/* HEADER */}
-            <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
-              <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
+            <section className="rise nib relative overflow-hidden hero p-6 text-white shadow-lg shadow-brand-600/25">
+              <span aria-hidden className="tiles pointer-events-none absolute inset-0" />
               <span aria-hidden className="pointer-events-none absolute -top-20 -start-12 size-52 rounded-full bg-white/15 blur-3xl" />
               <div className="relative flex items-center gap-4">
                 <Avatar
@@ -172,10 +172,10 @@ export function ProfilePage() {
               <>
                 {/* STATS */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Stat n={member.done_week} label="این هفته" />
-                  <Stat n={member.done_4w} label="۴ هفته‌ی اخیر" />
-                  <Stat n={member.done_year} label="امسال" />
-                  <Stat n={member.done_total} label="همه" />
+                  <Stat n={member.done_week} label="این هفته" Icon={Zap} tone="crimson" />
+                  <Stat n={member.done_4w} label="۴ هفته‌ی اخیر" Icon={CalendarRange} tone="turquoise" />
+                  <Stat n={member.done_year} label="امسال" Icon={Sun} tone="saffron" />
+                  <Stat n={member.done_total} label="همه" Icon={All} tone="lapis" />
                 </div>
 
                 <Completion done={member.done_planned_4w} planned={member.planned_4w} />
@@ -204,11 +204,28 @@ export function ProfilePage() {
   );
 }
 
-function Stat({ n, label }: { n: number; label: string }) {
+// Each number in its own colour of the tile palette, with the girih star
+// faint behind it.
+const TONES = {
+  crimson:   { icon: 'bg-primary/12 text-primary',          bar: 'bg-primary' },
+  turquoise: { icon: 'bg-turquoise/12 text-turquoise',      bar: 'bg-turquoise' },
+  saffron:   { icon: 'bg-saffron/15 text-[#b37d00]',        bar: 'bg-saffron' },
+  lapis:     { icon: 'bg-lapis/10 text-lapis',              bar: 'bg-lapis' },
+} as const;
+
+function Stat({ n, label, Icon, tone }: {
+  n: number; label: string; Icon: typeof Zap; tone: keyof typeof TONES;
+}) {
+  const t = TONES[tone];
   return (
-    <Card className="p-4 text-center">
-      <div className="figures text-3xl font-extrabold leading-none">{faNum(n)}</div>
-      <div className="mt-1.5 text-[0.7rem] font-semibold text-muted-foreground">{label}</div>
+    <Card className="rise relative overflow-hidden p-4">
+      <span aria-hidden className="tiles-soft pointer-events-none absolute inset-0" />
+      <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', t.bar)} />
+      <span className={cn('relative flex size-8 items-center justify-center rounded-full', t.icon)}>
+        <Icon className="size-4" strokeWidth={2.4} />
+      </span>
+      <div className="figures relative mt-3 text-3xl font-extrabold leading-none">{faNum(n)}</div>
+      <div className="relative mt-1.5 text-[0.7rem] font-semibold text-muted-foreground">{label}</div>
     </Card>
   );
 }

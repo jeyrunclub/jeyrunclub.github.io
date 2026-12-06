@@ -304,8 +304,8 @@ export function CoachPage() {
           <>
         {/* HERO — the same material as the student's, so the two halves of the
             product look like one product. */}
-        <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
-          <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
+        <section className="rise nib relative overflow-hidden hero p-6 text-white shadow-lg shadow-brand-600/25">
+          <span aria-hidden className="tiles pointer-events-none absolute inset-0" />
           <span aria-hidden className="pointer-events-none absolute -top-20 -start-12 size-52 rounded-full bg-white/15 blur-3xl" />
           <span aria-hidden className="pointer-events-none absolute -bottom-24 -end-10 size-48 rounded-full bg-black/15 blur-3xl" />
           <img

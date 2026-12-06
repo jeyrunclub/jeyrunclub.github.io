@@ -6,11 +6,13 @@
    — it was silently dropped and the app fell back to system-ui. */
 
 /* ===================================================================
-   The app speaks the same language as the site: «جهش» / The Leap.
-   Warm paper, the gazelle's true crimson (#e00a2e), the Persian tile
-   palette for the secondary voice, and one repeated form — three soft
-   corners and one sharp nib, the tapered tip of every stroke in the mark.
-   One committed light look, like the poster it belongs to.
+   «جهش» / The Leap — the tiled courtyard at dawn.
+   Cool porcelain ground and lapis ink instead of warm paper, the
+   gazelle's crimson (#e00a2e) for everything that matters, the Persian
+   tile palette (فیروزه، زعفران، لاجورد) as the secondary voice, and two
+   repeated forms: the nib — three soft corners and one sharp one, the
+   tapered tip of every stroke in the mark — and the eight-pointed girih
+   star laid over the crimson panels.
    =================================================================== */
 
 @theme {
@@ -37,35 +39,35 @@
 
   /* Type-of-training colours. Drawn from the same palette so a week of
      dots reads as one family rather than a highlighter set. */
-  --color-easy:     #4f9d5d;
+  --color-easy:     #1f9a72;
   --color-long:     #1d3f77;   /* لاجورد */
   --color-tempo:    #eda600;   /* زعفران */
   --color-interval: #e00a2e;   /* the gazelle */
   --color-race:     #7c3f8f;
-  --color-rest:     #8b8075;
+  --color-rest:     #7d8597;
   --color-strength: #0d8f8b;   /* فیروزه */
 }
 
 /* -------- Semantic tokens, as plain colours -------- */
 :root {
-  --background:            #f7f2e8;   /* paper */
-  --foreground:            #17130f;   /* warm ink, never pure black */
-  --card:                  #fffdf8;
-  --card-foreground:       #17130f;
-  --popover:               #fffdf8;
-  --popover-foreground:    #17130f;
+  --background:            #f2f4f8;   /* porcelain, a breath of blue */
+  --foreground:            #0f1a2e;   /* lapis ink, never pure black */
+  --card:                  #ffffff;
+  --card-foreground:       #0f1a2e;
+  --popover:               #ffffff;
+  --popover-foreground:    #0f1a2e;
   --primary:               #e00a2e;
-  --primary-foreground:    #fffdf8;
-  --secondary:             #efe7d8;
-  --secondary-foreground:  #17130f;
-  --muted:                 #ece3d3;
-  --muted-foreground:      #6b6156;
-  --accent:                #fce7eb;
+  --primary-foreground:    #ffffff;
+  --secondary:             #e8ecf3;
+  --secondary-foreground:  #0f1a2e;
+  --muted:                 #e3e8f0;
+  --muted-foreground:      #586379;
+  --accent:                #ffe6eb;
   --accent-foreground:     #ab0722;
   --destructive:           #c01625;
-  --destructive-foreground: #fffdf8;
-  --border:                rgba(23, 19, 15, 0.13);
-  --input:                 rgba(23, 19, 15, 0.22);
+  --destructive-foreground: #ffffff;
+  --border:                rgba(15, 26, 46, 0.09);
+  --input:                 rgba(15, 26, 46, 0.18);
   --ring:                  #e00a2e;
 }
 
@@ -91,13 +93,30 @@
   --color-ring: var(--ring);
 }
 
+/* Tailwind v4 draws a bare `border` in currentColor, which put an ink
+   outline round every card. Hairlines are the border colour unless a
+   component says otherwise. */
+@layer base {
+  *, ::before, ::after, ::backdrop { border-color: var(--border); }
+}
+
 html, body { font-family: var(--font-sans); }
 body {
-  background: var(--background);
   color: var(--foreground);
-  /* Paper tooth, the same overlay the marketing site wears. */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E");
+  /* Dawn over the courtyard: a crimson glow at the top corner, a lapis one
+     opposite, on porcelain. No texture — the paper tooth belonged to the
+     cream. */
+  background:
+    radial-gradient(60rem 28rem at 100% -6rem, rgba(224, 10, 46, 0.09), transparent 70%),
+    radial-gradient(50rem 30rem at -10% 10rem, rgba(29, 63, 119, 0.08), transparent 70%),
+    var(--background);
   background-attachment: fixed;
+}
+
+/* Cards float a little rather than sit on the page: a cool, wide, faint
+   shadow under a hairline, so white on porcelain still reads as a surface. */
+.shadow-sm {
+  box-shadow: 0 1px 2px rgba(15, 26, 46, 0.04), 0 6px 20px -8px rgba(15, 26, 46, 0.10);
 }
 
 /* -------- The poster voice -------- */
@@ -125,6 +144,42 @@ body {
 .nib      { border-radius: var(--radius) var(--radius) var(--radius) var(--nib); }
 .nib-sm   { border-radius: 0.65rem 0.65rem 0.65rem 0.2rem; }
 .nib-pill { border-radius: 999px 999px 999px var(--nib); }
+
+/* The crimson panel at the top of each page. Crimson into wine at one
+   corner, a hot highlight at the other, so it has depth rather than being a
+   flat red slab. */
+.hero {
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgba(255, 70, 100, 0.55), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(60, 8, 48, 0.75), transparent 60%),
+    linear-gradient(135deg, #e00a2e 0%, #b80725 55%, #6d0a2c 100%);
+}
+
+/* Girih: the eight-pointed star of Persian tilework, in white hairlines,
+   laid over the crimson. Fades out towards the text side so it decorates
+   rather than competes. */
+.tiles {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M32 10l6.4 15.6L54 32l-15.6 6.4L32 54l-6.4-15.6L10 32l15.6-6.4z'/%3E%3Cpath d='M16.4 16.4h31.2v31.2H16.4z' transform='rotate(45 32 32)' stroke-opacity='.12'/%3E%3Cpath d='M0 0l25.6 25.6M64 0L38.4 25.6M0 64l25.6-25.6M64 64L38.4 38.4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  -webkit-mask-image: linear-gradient(to right, #000, transparent 75%);
+  mask-image: linear-gradient(to right, #000, transparent 75%);
+}
+
+/* The same star, very faint, for light surfaces. */
+.tiles-soft {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%231d3f77' stroke-opacity='.045' stroke-width='1'%3E%3Cpath d='M32 10l6.4 15.6L54 32l-15.6 6.4L32 54l-6.4-15.6L10 32l15.6-6.4z'/%3E%3Cpath d='M0 0l25.6 25.6M64 0L38.4 25.6M0 64l25.6-25.6M64 64L38.4 38.4'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+/* A like is a small celebration. */
+@keyframes heart-pop {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.35) rotate(-8deg); }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+.heart-pop { animation: heart-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .heart-pop { animation: none; } }
 
 /* Parallel tapered strokes, straight off the artwork. */
 .strokes {

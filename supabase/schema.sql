@@ -1636,6 +1636,39 @@ begin
 end;
 $$;
 
+-- ---------- a like, to the runner ----------
+-- One per person per activity: unliking and liking again does not buzz the
+-- runner a second time.
+create or replace function public._on_activity_like() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_name  text;
+  v_owner uuid;
+  v_day   date;
+  v_href  text := '/app/activity?id=' || new.log_id;
+begin
+  select student_id, day into v_owner, v_day from public.day_logs where id = new.log_id;
+  if v_owner is null or v_owner = new.user_id then return new; end if;
+  if exists (select 1 from public.notifications
+              where user_id = v_owner and kind = 'activity_like'
+                and actor_id = new.user_id and href = v_href) then
+    return new;
+  end if;
+
+  select full_name into v_name from public.profiles where id = new.user_id;
+
+  insert into public.notifications (user_id, kind, title, body, href, actor_id)
+  values (v_owner, 'activity_like',
+          coalesce(nullif(btrim(v_name), ''), 'یکی از اعضا'),
+          'تمرینت را پسندید ❤️',
+          v_href, new.user_id);
+  return new;
+end;
+$$;
+drop trigger if exists notify_activity_like on public.activity_likes;
+create trigger notify_activity_like after insert on public.activity_likes
+  for each row execute function public._on_activity_like();
+
 -- ============================================================
 -- To grant coach access to ANY OTHER email later:
 --   1. Add the email to _is_bootstrap_coach() above
