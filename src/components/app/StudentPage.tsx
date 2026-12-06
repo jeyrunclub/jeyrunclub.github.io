@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, ChevronLeft, CalendarDays, Check } from 'lucide-react';
+import { navigate } from '../../lib/router.js';
 import { supabase } from '../../lib/supabase.js';
 import {
   addDays, today, thisWeekStart, weekLabel, weekRelativeLabel, faDateLong,
@@ -7,14 +8,13 @@ import {
   DAYS_FA, faDayNum, faNum,
 } from '../../lib/plan.js';
 import { sessionType, typeClasses } from '../../lib/session-type.js';
-import { getProfile, forgetProfile, getSessionUser } from '../../lib/session.js';
-import { swr, put, drop } from '../../lib/cache.js';
+import { getProfile, forgetProfile, getSessionUser, cachedProfile } from '../../lib/session.js';
+import { swr, put, drop, peek } from '../../lib/cache.js';
 import { startOutbox, OUTBOX_EVENT, writeDayLog } from '../../lib/outbox.js';
 import { fetchMemberProfile } from '../../lib/activities.js';
 import { sessionLoad } from '../../lib/training.js';
 import { TodayHero } from './TodayHero';
 import { WeekRings, type Week } from './TrainingCharts';
-import { AppHeader } from './AppHeader';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { PlanText } from './PlanText';
@@ -36,25 +36,34 @@ type Profile = {
 };
 
 export function StudentPage() {
-  const [loading, setLoading] = useState(true);
-  const [uid, setUid] = useState<string | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  // Drawn from the cache on the first frame when there is one: the app keeps
+  // these screens in memory now, and a skeleton between two tabs was the
+  // flash that made it feel like a page reload.
+  const [boot] = useState(() => {
+    const cp = cachedProfile();
+    const ok = !!cp && cp.role !== 'coach' && cp.status === 'approved';
+    const week = ok ? peek(`week:${cp.id}:${thisWeekStart()}`) : null;
+    return { cp: ok ? cp : null, week, weeks: ok ? peek(`member:${cp.id}`)?.weeks : null };
+  });
+  const [loading, setLoading] = useState(!boot.cp);
+  const [uid, setUid] = useState<string | null>(boot.cp?.id ?? null);
+  const [profile, setProfile] = useState<Profile | null>(boot.cp);
   const [weekStart, setWeekStart] = useState(() => thisWeekStart());
-  const [days, setDays] = useState<Day[]>(() => emptyDays());
-  const [text, setText] = useState('');
-  const [loadingPlan, setLoadingPlan] = useState(true);
-  const [logs, setLogs] = useState<Record<string, Log>>({});
+  const [days, setDays] = useState<Day[]>(() => boot.week?.days ?? emptyDays());
+  const [text, setText] = useState(boot.week?.text ?? '');
+  const [loadingPlan, setLoadingPlan] = useState(!boot.week);
+  const [logs, setLogs] = useState<Record<string, Log>>(boot.week?.logs ?? {});
   const [view, setView] = useState<'day' | 'week'>('day');
   const [selected, setSelected] = useState(() => dayIndexOf(today(), thisWeekStart()));
   const [synced, setSynced] = useState(0);
-  const [pastWeeks, setPastWeeks] = useState<Week[]>([]);
+  const [pastWeeks, setPastWeeks] = useState<Week[]>(boot.weeks || []);
   const [ticking, setTicking] = useState(false);
 
   // Boot / auth
   useEffect(() => {
     (async () => {
       const user = await getSessionUser(supabase);
-      if (!user) { window.location.replace('/app/login'); return; }
+      if (!user) { navigate('/app/login', { replace: true }); return; }
       // Publishing the id here lets the week load in parallel with the
       // profile: a student's own row is keyed by exactly this id, so there is
       // nothing in the profile the plan query needs to wait for.
@@ -74,8 +83,8 @@ export function StudentPage() {
           profileFull = { ...profileFull, full_name: pending };
         }
       }
-      if (profileFull.role === 'coach') { window.location.replace('/app/coach'); return; }
-      if (profileFull.status !== 'approved') { window.location.replace('/app/pending'); return; }
+      if (profileFull.role === 'coach') { navigate('/app/coach', { replace: true }); return; }
+      if (profileFull.status !== 'approved') { navigate('/app/pending', { replace: true }); return; }
       setProfile(profileFull);
       setLoading(false);
     })();
@@ -85,7 +94,10 @@ export function StudentPage() {
   useEffect(() => {
     if (!uid) return;
     let alive = true;
-    setLoadingPlan(true);
+    const cached = peek(`week:${uid}:${weekStart}`);
+    if (cached) {
+      setDays(cached.days); setText(cached.text); setLogs(cached.logs); setLoadingPlan(false);
+    } else setLoadingPlan(true);
 
     // The week a student is looking at changes when the coach writes it, which
     // is once a week — so show what we had and check behind them. Ticking a
@@ -206,7 +218,6 @@ export function StudentPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <AppHeader isCoach={false} />
         <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-16 pt-6">
           <div className="h-32 animate-pulse rounded-3xl bg-muted" />
           <div className="h-16 animate-pulse rounded-2xl bg-muted" />
@@ -219,7 +230,6 @@ export function StudentPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isCoach={false} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
         {/* TODAY — this week opens on today's session and one big tick; other
             weeks keep the plain greeting. */}

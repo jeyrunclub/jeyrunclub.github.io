@@ -110,15 +110,36 @@ export const MAX_PHOTOS = 6;
 
 // { path: url } for every path, in one request — a feed of twenty activities
 // with three photos each must not be sixty round trips.
+//
+// Signed links are kept in memory until shortly before they expire, so a
+// screen the app comes back to shows its photos on the first frame instead of
+// grey boxes while it asks for the same links again.
+const signed = new Map(); // path -> { url, until }
+
+export function cachedSignedUrls(paths) {
+  const now = Date.now();
+  const out = {};
+  for (const p of paths || []) {
+    const hit = p && signed.get(p);
+    if (hit && hit.until > now) out[p] = hit.url;
+  }
+  return out;
+}
+
 export async function signedSessionUrls(supabase, paths, seconds = 3600) {
   const wanted = [...new Set((paths || []).filter(Boolean))];
   if (!wanted.length) return {};
+  const have = cachedSignedUrls(wanted);
+  const missing = wanted.filter((p) => !have[p]);
+  if (!missing.length) return have;
   const { data, error } = await supabase.storage.from(PHOTO_BUCKET)
-    .createSignedUrls(wanted, seconds);
-  if (error) { console.error(error); return {}; }
-  return Object.fromEntries((data || [])
-    .filter((d) => d.signedUrl)
-    .map((d) => [d.path, d.signedUrl]));
+    .createSignedUrls(missing, seconds);
+  if (error) { console.error(error); return have; }
+  const until = Date.now() + (seconds - 300) * 1000;
+  for (const d of data || []) {
+    if (d.signedUrl) { signed.set(d.path, { url: d.signedUrl, until }); have[d.path] = d.signedUrl; }
+  }
+  return have;
 }
 
 // Upload one photo and attach it to a log. Paths live under <uid>/ so the

@@ -42,9 +42,20 @@ export function useNavState(enabled = true) {
   const [unread, setUnread] = useState(false);
 
   useEffect(() => {
-    const p = window.location.pathname.replace(/\/$/, '') || '/';
-    // Somebody else's profile is not "my profile": leave the tab unlit.
-    setPath(p === '/app/profile' && new URLSearchParams(window.location.search).get('u') ? '' : p);
+    const sync = () => {
+      const p = window.location.pathname.replace(/\/$/, '') || '/';
+      // Somebody else's profile is not "my profile": leave the tab unlit.
+      setPath(p === '/app/profile' && new URLSearchParams(window.location.search).get('u') ? '' : p);
+    };
+    sync();
+    // The bars persist across client-side navigation now, so they have to be
+    // told the page changed.
+    document.addEventListener('astro:page-load', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      document.removeEventListener('astro:page-load', sync);
+      window.removeEventListener('popstate', sync);
+    };
   }, []);
 
   useEffect(() => {

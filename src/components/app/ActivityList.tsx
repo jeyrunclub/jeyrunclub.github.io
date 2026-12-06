@@ -5,9 +5,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
-import { fetchActivities, signedSessionUrls } from '../../lib/activities.js';
+import { fetchActivities, signedSessionUrls, cachedSignedUrls } from '../../lib/activities.js';
 import { weekSaturdayOf, weekRelativeLabel, weekLabel, today, addDays, faDateShort, DAYS_FA } from '../../lib/plan.js';
-import { swr, put } from '../../lib/cache.js';
+import { swr, put, peek } from '../../lib/cache.js';
 import { ActivityCard, type Activity } from './ActivityCard';
 import type { Me } from './ActivityThread';
 import { Card } from '../ui/card';
@@ -23,17 +23,17 @@ export function ActivityList({ me, user, groupByWeek = false, empty }: {
   empty?: string;
 }) {
   const key = `acts:${user || 'all'}`;
-  const [rows, setRows] = useState<Activity[] | null>(null);
+  const [rows, setRows] = useState<Activity[] | null>(() => peek(key) || null);
   const [more, setMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
-  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [urls, setUrls] = useState<Record<string, string>>(() => cachedSignedUrls((peek(key) || []).flatMap((r: Activity) => r.photos)));
   const signed = useRef(new Set<string>());
   const sentinel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
-    setRows(null); setMore(true); setError(false);
+    setRows(peek(key) || null); setMore(true); setError(false);
     const apply = (r: Activity[]) => {
       if (!alive || !r) return;
       setRows(r);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mail, User, Phone, Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { navigate } from '../../lib/router.js';
 import { supabase } from '../../lib/supabase.js';
 import { clearMemberData } from '../../lib/session.js';
 import { AppHeader } from './AppHeader';
@@ -49,7 +50,7 @@ export function LoginPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) window.location.replace('/app');
+      if (data.session) navigate('/app', { replace: true });
     });
   }, []);
 
@@ -83,7 +84,7 @@ export function LoginPage() {
     if (data.session) {
       // Whoever used this browser last does not get to leave anything behind.
       clearMemberData();
-      window.location.replace('/app');
+      navigate('/app', { replace: true });
     } else {
       setSigninMsg({ kind: 'error', text: 'ورود انجام نشد. دوباره تلاش کن.' });
     }
@@ -133,7 +134,7 @@ export function LoginPage() {
     if (data.session) {
       // Whoever used this browser last does not get to leave anything behind.
       clearMemberData();
-      window.location.replace('/app');
+      navigate('/app', { replace: true });
       return;
     }
     // With confirm ON → user gets an email. Keep this branch as a graceful fallback.

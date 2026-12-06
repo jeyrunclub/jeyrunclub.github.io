@@ -9,6 +9,7 @@
 // fragment and detectSessionInUrl turns it into a session before we render.
 
 import { useEffect, useState } from 'react';
+import { navigate } from '../../lib/router.js';
 import { Lock, Eye, EyeOff, Check, Loader2, ArrowLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { AppHeader } from './AppHeader';
@@ -66,7 +67,7 @@ export function ResetPage() {
     setBusy(false);
     if (err) { setError(`خطا: ${err.message}`); return; }
     setDone(true);
-    setTimeout(() => window.location.replace('/app'), 1600);
+    setTimeout(() => navigate('/app', { replace: true }), 1600);
   }
 
   return (

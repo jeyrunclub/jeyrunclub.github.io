@@ -1,6 +1,6 @@
 // Who is signed in, asked once per session rather than once per page.
 
-import { swr, drop, setCacheOwner, clearAll } from './cache.js';
+import { swr, drop, peek, setCacheOwner, clearAll } from './cache.js';
 
 export const PROFILE_KEY = 'profile';
 
@@ -43,6 +43,13 @@ export async function getProfile(supabase, userId, onFresh) {
     },
     { maxAge: 60000, onFresh },
   );
+}
+
+// The signed-in member's profile as last seen, synchronously — so a screen can
+// draw itself on the first frame instead of a skeleton while it awaits the
+// same thing from the cache.
+export function cachedProfile() {
+  return peek(PROFILE_KEY) || null;
 }
 
 // After anything that edits the signed-in member's own row.

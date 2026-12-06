@@ -3,8 +3,9 @@
 // shortcuts still land somewhere useful.
 
 import { useEffect } from 'react';
+import { navigate } from '../../lib/router.js';
 
 export function HistoryPage() {
-  useEffect(() => { window.location.replace('/app/profile'); }, []);
+  useEffect(() => { navigate('/app/profile', { replace: true }); }, []);
   return null;
 }

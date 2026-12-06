@@ -9,13 +9,13 @@
 // server-side in a security-definer function.
 
 import { useEffect, useMemo, useState } from 'react';
+import { navigate } from '../../lib/router.js';
 import { Flame, Timer, Trophy, ChevronLeft } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { fetchLeaderboard, prSeconds, faNum } from '../../lib/plan.js';
-import { getProfile, getSessionUser } from '../../lib/session.js';
-import { swr } from '../../lib/cache.js';
-import { AppHeader } from './AppHeader';
-import { Avatar, AvatarPicker } from './Avatar';
+import { getProfile, getSessionUser, cachedProfile } from '../../lib/session.js';
+import { swr, peek } from '../../lib/cache.js';
+import { Avatar } from './Avatar';
 import { Card } from '../ui/card';
 import { cn } from '../../lib/utils';
 
@@ -39,16 +39,18 @@ const MEDALS = [
 ];
 
 export function LeaderboardPage() {
-  const [loading, setLoading] = useState(true);
-  const [me, setMe] = useState<{ id: string; full_name: string | null; avatar_path: string | null } | null>(null);
-  const [isCoach, setIsCoach] = useState(false);
-  const [rows, setRows] = useState<Row[]>([]);
+  const [boot] = useState(() => ({ cp: cachedProfile(), rows: peek('leaderboard') as Row[] | undefined }));
+  const [loading, setLoading] = useState(!(boot.cp && boot.rows));
+  const [me, setMe] = useState<{ id: string; full_name: string | null; avatar_path: string | null } | null>(
+    boot.cp ? { id: boot.cp.id, full_name: boot.cp.full_name, avatar_path: boot.cp.avatar_path ?? null } : null);
+  const [isCoach, setIsCoach] = useState(boot.cp?.role === 'coach');
+  const [rows, setRows] = useState<Row[]>(boot.rows || []);
   const [mode, setMode] = useState<Mode>('sessions');
 
   useEffect(() => {
     (async () => {
       const user = await getSessionUser(supabase);
-      if (!user) { window.location.replace('/app/login'); return; }
+      if (!user) { navigate('/app/login', { replace: true }); return; }
 
       // Both of these need only the session, and waiting for the profile
       // before asking for the board made every visit cost two round trips
@@ -61,7 +63,7 @@ export function LeaderboardPage() {
 
       if (!p) { setLoading(false); return; }
       if (p.role !== 'coach' && p.status !== 'approved') {
-        window.location.replace('/app/pending');
+        navigate('/app/pending', { replace: true });
         return;
       }
       setMe({ id: p.id, full_name: p.full_name, avatar_path: p.avatar_path ?? null });
@@ -96,7 +98,6 @@ export function LeaderboardPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <AppHeader isCoach={isCoach} />
         <main className="mx-auto flex max-w-2xl flex-col gap-4 px-5 pb-28 pt-6 sm:pb-16">
           <div className="h-28 animate-pulse rounded-3xl bg-muted" />
           <div className="h-96 animate-pulse rounded-2xl bg-muted" />
@@ -107,7 +108,6 @@ export function LeaderboardPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isCoach={isCoach} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-20 pt-6">
         <section className="rise nib relative overflow-hidden bg-gradient-to-bl from-brand-500 via-brand-500 to-brand-700 p-6 text-white shadow-lg shadow-brand-600/25">
           <span aria-hidden className="strokes pointer-events-none absolute inset-0" />
@@ -140,21 +140,6 @@ export function LeaderboardPage() {
           </span>
           <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-x-0.5" />
         </a>
-
-        {/* Your own picture — the board is dull without faces */}
-        {me && (
-          <Card className="p-4">
-            <AvatarPicker
-              userId={me.id}
-              name={me.full_name}
-              path={me.avatar_path}
-              onChange={(avatar_path) => {
-                setMe((m) => (m ? { ...m, avatar_path } : m));
-                setRows((rs) => rs.map((r) => (r.id === me.id ? { ...r, avatar_path } : r)));
-              }}
-            />
-          </Card>
-        )}
 
         {/* Mode switch */}
         <div className="flex gap-1 self-center rounded-full border border-border bg-card p-1 shadow-sm">
@@ -255,7 +240,7 @@ export function LeaderboardPage() {
         <p className="text-center text-xs text-muted-foreground">
           {mode === 'sessions'
             ? 'هر روزی که در برنامه‌ات «انجام شد» بزنی، یک تمرین به حساب تو اضافه می‌شود.'
-            : 'رکوردت را در صفحه‌ی برنامه‌ات ثبت کن تا اینجا دیده شود.'}
+            : 'رکوردت را در پروفایلت (ویرایش پروفایل) ثبت کن تا اینجا دیده شود.'}
         </p>
       </main>
     </div>

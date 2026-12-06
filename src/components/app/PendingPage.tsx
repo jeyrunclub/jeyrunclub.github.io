@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Hourglass, XCircle, MessageCircle, LogOut } from 'lucide-react';
+import { navigate } from '../../lib/router.js';
 import { supabase } from '../../lib/supabase.js';
 import { AppHeader } from './AppHeader';
 import { Card } from '../ui/card';
@@ -14,12 +15,12 @@ export function PendingPage() {
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { window.location.replace('/app/login'); return; }
+      if (!session) { navigate('/app/login', { replace: true }); return; }
 
       const { data: profile } = await supabase
         .from('profiles').select('status').eq('id', session.user.id).single();
 
-      if (profile?.status === 'approved') { window.location.replace('/app'); return; }
+      if (profile?.status === 'approved') { navigate('/app', { replace: true }); return; }
 
       if (profile?.status === 'rejected') {
         setView('rejected');
@@ -32,7 +33,7 @@ export function PendingPage() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    window.location.replace('/app/login');
+    navigate('/app/login', { replace: true });
   }
 
   return (

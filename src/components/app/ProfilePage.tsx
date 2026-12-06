@@ -6,17 +6,17 @@
 // private club, so every member can open every other member's page.
 
 import { useEffect, useState } from 'react';
+import { navigate } from '../../lib/router.js';
 import { CalendarDays, Pencil, Target, Timer, ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
-import { getProfile, getSessionUser } from '../../lib/session.js';
+import { getProfile, getSessionUser, cachedProfile } from '../../lib/session.js';
 import { fetchMemberProfile } from '../../lib/activities.js';
-import { swr, drop } from '../../lib/cache.js';
+import { swr, drop, peek } from '../../lib/cache.js';
 import { startOutbox } from '../../lib/outbox.js';
 import { faNum, weekStreak } from '../../lib/plan.js';
 import { WeekRecap } from './WeekRecap';
 import { LoadChart, type Week } from './TrainingCharts';
 import { Badges } from './Badges';
-import { AppHeader } from './AppHeader';
 import { Avatar, AvatarPicker } from './Avatar';
 import { RunnerStats } from './RunnerStats';
 import { TrainingHistory } from './TrainingHistory';
@@ -36,20 +36,30 @@ type Member = {
 };
 
 export function ProfilePage() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
-  const [member, setMember] = useState<Member | null | undefined>(undefined);
+  const [boot] = useState(() => {
+    const p = cachedProfile();
+    const ok = p && (p.role === 'coach' || p.status === 'approved');
+    const t = new URLSearchParams(window.location.search).get('u') || (ok ? p.id : null);
+    return {
+      me: ok ? { id: p.id, full_name: p.full_name, avatar_path: p.avatar_path ?? null, role: p.role } : null,
+      target: t,
+      member: t ? peek(`member:${t}`) : undefined,
+    };
+  });
+  const [me, setMe] = useState<Me | null>(boot.me);
+  const [target, setTarget] = useState<string | null>(boot.target);
+  const [member, setMember] = useState<Member | null | undefined>(boot.member ?? undefined);
   const [editing, setEditing] = useState(false);
   const [metric, setMetric] = useState<'load' | 'km'>('load');
 
   useEffect(() => {
     (async () => {
       const user = await getSessionUser(supabase);
-      if (!user) { window.location.replace('/app/login'); return; }
+      if (!user) { navigate('/app/login', { replace: true }); return; }
       startOutbox(user.id);
       const p = await getProfile(supabase, user.id);
       if (!p) return;
-      if (p.role !== 'coach' && p.status !== 'approved') { window.location.replace('/app/pending'); return; }
+      if (p.role !== 'coach' && p.status !== 'approved') { navigate('/app/pending', { replace: true }); return; }
       setMe({ id: p.id, full_name: p.full_name, avatar_path: p.avatar_path ?? null, role: p.role });
       const u = new URLSearchParams(window.location.search).get('u');
       setTarget(u || p.id);
@@ -59,7 +69,7 @@ export function ProfilePage() {
   useEffect(() => {
     if (!target) return;
     let alive = true;
-    setMember(undefined);
+    setMember((m) => (m && m.id === target ? m : peek(`member:${target}`) ?? undefined));
     const apply = (m: Member | null) => { if (alive) setMember(m); };
     swr(`member:${target}`, async () => {
       const { profile, error } = await fetchMemberProfile(supabase, target);
@@ -76,7 +86,6 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isCoach={me?.role === 'coach'} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
         {member === undefined || !me ? (
           <>

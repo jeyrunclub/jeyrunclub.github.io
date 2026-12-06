@@ -8,6 +8,7 @@
 // own past.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { navigate } from '../../lib/router.js';
 import {
   Timer, MapPin, CalendarDays, Trophy, Target, Check, Loader2, Plus, Trash2, Pencil, X,
 } from 'lucide-react';
@@ -22,7 +23,6 @@ import {
 } from '../../lib/events.js';
 import { createPost } from '../../lib/feed.js';
 import { Countdown } from './Countdown';
-import { AppHeader } from './AppHeader';
 import { Avatar } from './Avatar';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
@@ -149,11 +149,11 @@ export function EventPage() {
   useEffect(() => {
     (async () => {
       const user = await getSessionUser(supabase);
-      if (!user) { window.location.replace('/app/login'); return; }
+      if (!user) { navigate('/app/login', { replace: true }); return; }
       const p = await getProfile(supabase, user.id);
       if (!p) { setLoading(false); return; }
       if (p.role !== 'coach' && p.status !== 'approved') {
-        window.location.replace('/app/pending'); return;
+        navigate('/app/pending', { replace: true }); return;
       }
       setMe({ id: p.id, full_name: p.full_name });
       setIsCoach(p.role === 'coach');
@@ -205,7 +205,6 @@ export function EventPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <AppHeader isCoach={isCoach} />
         <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
           <div className="h-28 animate-pulse rounded-3xl bg-muted" />
           <div className="h-64 animate-pulse rounded-2xl bg-muted" />
@@ -216,7 +215,6 @@ export function EventPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isCoach={isCoach} />
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
 
         {isCoach && (

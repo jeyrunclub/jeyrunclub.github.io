@@ -3,7 +3,7 @@
 // copy kept for when there is no connection; cache-first for immutable
 // static assets.
 
-const CACHE = 'jeyrun-v6';
+const CACHE = 'jeyrun-v7';
 const CORE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 // The member app, kept on the phone so it opens at the track with no signal.
@@ -108,20 +108,27 @@ self.addEventListener('fetch', (event) => {
       || req.headers.get('accept')?.includes('text/html')
       || !/\.[a-z0-9]+$/i.test(url.pathname);
     if (isDocument) {
+      // Stale-while-revalidate. The /app pages are shells — the member's data
+      // comes from Supabase after they load — so a copy from the last visit
+      // is safe to show at once, and waiting a round trip from Tehran for a
+      // fresh one was most of the pause on every tab switch. The fresh copy
+      // is fetched behind it (past the HTTP cache) and used next time, so a
+      // deploy reaches members one navigation later.
       event.respondWith((async () => {
-        try {
+        const cache = await caches.open(CACHE);
+        const cached = await cache.match(pageKey(req.url));
+        const fresh = (async () => {
           const res = await fetch(req, { cache: 'no-store' }).catch(() => fetch(req));
-          if (res.ok) {
-            // Cloned now, before the page starts reading the body.
-            const copy = res.clone();
-            event.waitUntil(caches.open(CACHE).then((c) => storePage(req.url, copy, c)).catch(() => {}));
-          }
+          if (res.ok) await storePage(req.url, res.clone(), cache);
           return res;
-        } catch {
-          const cache = await caches.open(CACHE);
-          return (await cache.match(pageKey(req.url)))
-            || (await cache.match(pageKey('/app')))
-            || Response.error();
+        })();
+        if (cached) {
+          event.waitUntil(fresh.catch(() => {}));
+          return cached;
+        }
+        try { return await fresh; }
+        catch {
+          return (await cache.match(pageKey('/app'))) || Response.error();
         }
       })());
     }

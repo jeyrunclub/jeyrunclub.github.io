@@ -9,6 +9,7 @@
 // they are touched once a season and the table is touched every week.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { navigate } from '../../lib/router.js';
 import {
   ChevronLeft, ChevronRight, Check, Camera, Target, Timer, ChevronDown,
   ArrowRight, Search, MessageSquareText, CircleUser,
@@ -21,12 +22,12 @@ import {
   fetchWeekPlansForStudents, fetchWeekLogsForStudents, loadWeekPlan, saveWeekPlan,
   splitPr, joinPr,
 } from '../../lib/plan.js';
-import { getProfile, getSessionUser } from '../../lib/session.js';
+import { getProfile, getSessionUser, cachedProfile } from '../../lib/session.js';
+import { put, peek } from '../../lib/cache.js';
 import { startOutbox } from '../../lib/outbox.js';
 import { ActivityList } from '../app/ActivityList';
 import { painLabel, skipLabel, PAIN_LEVELS } from '../app/CheckIn';
 import { EventCard } from '../app/EventCard';
-import { AppHeader } from '../app/AppHeader';
 import { PlanText } from '../app/PlanText';
 import { WeekList, TypeBadge, type Day } from '../app/PlanWeek';
 import { Avatar as Photo, AvatarPicker } from '../app/Avatar';
@@ -55,13 +56,21 @@ type Plan = { days: Day[]; text: string };
 const WORKOUT_PLACEHOLDER = '2k گرم کردن\n8*(6min @3:30 / 1min rest)\n2k سرد کردن';
 
 export function CoachPage() {
-  const [loading, setLoading] = useState(true);
+  // Salar opens this page more than any other; with the users, runners and
+  // the week cached it draws on the first frame and refreshes behind him.
+  const [boot] = useState(() => {
+    const cp = cachedProfile();
+    const ok = cp?.role === 'coach';
+    const week = ok ? peek(`coach_week:${thisWeekStart()}`) : null;
+    return { cp: ok ? cp : null, users: ok ? peek('all_users') : null, runners: ok ? peek('runners') : null, week };
+  });
+  const [loading, setLoading] = useState(!(boot.cp && boot.users));
   const [denied, setDenied] = useState(false);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [allUsers, setAllUsers] = useState<Profile[]>([]);
-  const [currentStudentId, setCurrentStudentId] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(boot.cp);
+  const [allUsers, setAllUsers] = useState<Profile[]>(boot.users || []);
+  const [currentStudentId, setCurrentStudentId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('u'));
   const [weekStart, setWeekStart] = useState(() => thisWeekStart());
-  const [planByStudent, setPlanByStudent] = useState<Record<string, Plan>>({});
+  const [planByStudent, setPlanByStudent] = useState<Record<string, Plan>>(boot.week?.plans || {});
   const [draft, setDraft] = useState<Day[]>(() => emptyDays());
   const [baseline, setBaseline] = useState('');
   const [legacyText, setLegacyText] = useState('');
@@ -69,9 +78,9 @@ export function CoachPage() {
   const [savedAt, setSavedAt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const [logsByStudent, setLogsByStudent] = useState<Record<string, Record<string, Log>>>({});
-  const [runners, setRunners] = useState<Record<string, Runner>>({});
-  const [coachAvatar, setCoachAvatar] = useState<string | null>(null);
+  const [logsByStudent, setLogsByStudent] = useState<Record<string, Record<string, Log>>>(boot.week?.logs || {});
+  const [runners, setRunners] = useState<Record<string, Runner>>(boot.runners || {});
+  const [coachAvatar, setCoachAvatar] = useState<string | null>(boot.cp?.avatar_path ?? null);
   const [goal, setGoal] = useState('');
   const [prMins, setPrMins] = useState('');
   const [prSecs, setPrSecs] = useState('');
@@ -87,19 +96,23 @@ export function CoachPage() {
     const { data, error: err } = await supabase.from('profiles')
       .select('id, training_goal, pr_10k, avatar_path');
     if (err) { console.error(err); return; }
-    setRunners(Object.fromEntries((data || []).map((r: any) => [
+    const next = Object.fromEntries((data || []).map((r: any) => [
       r.id, {
         training_goal: r.training_goal ?? null,
         pr_10k: r.pr_10k ?? null,
         avatar_path: r.avatar_path ?? null,
       },
-    ])));
+    ]));
+    setRunners(next);
+    put('runners', next);
   }, []);
 
   const refreshUsers = useCallback(async () => {
-    const { data } = await supabase.rpc('list_all_users');
+    const { data, error: err } = await supabase.rpc('list_all_users');
+    if (err) return;            // offline: keep what was cached
     const users: Profile[] = data || [];
     setAllUsers(users);
+    put('all_users', users);
     // The page opens on the roster; a runner is opened by choosing them.
     setCurrentStudentId((prev) => {
       const approved = users.filter((u) => u.status === 'approved' && u.role !== 'coach');
@@ -111,7 +124,7 @@ export function CoachPage() {
   useEffect(() => {
     (async () => {
       const user = await getSessionUser(supabase);
-      if (!user) { window.location.replace('/app/login'); return; }
+      if (!user) { navigate('/app/login', { replace: true }); return; }
       startOutbox(user.id);
       const p = await getProfile(supabase, user.id);
       if (!p || p.role !== 'coach') { setDenied(true); setLoading(false); return; }
@@ -150,6 +163,13 @@ export function CoachPage() {
     ]);
     setPlanByStudent(plans);
     setLogsByStudent(logs);
+    if (navigator.onLine !== false) put(`coach_week:${weekStart}`, { plans, logs });
+  }, [weekStart]);
+
+  // Another week: show what was cached for it while it loads.
+  useEffect(() => {
+    const cached = peek(`coach_week:${weekStart}`);
+    if (cached) { setPlanByStudent(cached.plans); setLogsByStudent(cached.logs); }
   }, [weekStart]);
 
   useEffect(() => { if (profile) refreshWeek(); }, [profile, refreshWeek]);
@@ -301,7 +321,6 @@ export function CoachPage() {
   if (loading) {
     return (
       <div className="min-h-screen">
-        <AppHeader isCoach />
         <div className="flex justify-center py-16">
           <div className="size-10 animate-spin rounded-full border-4 border-secondary border-t-primary" />
         </div>
@@ -311,7 +330,6 @@ export function CoachPage() {
 
   if (denied) return (
     <div className="min-h-screen">
-      <AppHeader />
       <main className="mx-auto max-w-lg px-5 py-20 text-center">
         <h2 className="display text-2xl">دسترسی ندارد</h2>
         <p className="mt-2 text-muted-foreground">این صفحه فقط برای مربی است.</p>
@@ -321,7 +339,6 @@ export function CoachPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader isCoach />
       <main className="mx-auto flex max-w-4xl flex-col gap-5 px-5 pb-28 pt-6 sm:pb-20">
 
         {!currentStudent && (

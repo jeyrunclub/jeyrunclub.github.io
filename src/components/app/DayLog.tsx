@@ -14,7 +14,7 @@ import { Check, Camera, Loader2, CloudOff } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { saveDayLog } from '../../lib/plan.js';
 import {
-  addActivityPhoto, removeActivityPhoto, signedSessionUrls, MAX_PHOTOS,
+  addActivityPhoto, removeActivityPhoto, signedSessionUrls, cachedSignedUrls, MAX_PHOTOS,
 } from '../../lib/activities.js';
 import { downscaleImage } from '../../lib/images.js';
 import {
@@ -100,7 +100,7 @@ export function DayLog({ studentId, day, log, onChange, bare, me }: {
   const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState<'' | 'done' | 'note' | 'photo'>('');
   const [error, setError] = useState<string | null>(null);
-  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [urls, setUrls] = useState<Record<string, string>>(() => cachedSignedUrls(log?.photos || []));
   const [waiting, setWaiting] = useState<{ key: string; url: string }[]>([]);
   const [viewer, setViewer] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
