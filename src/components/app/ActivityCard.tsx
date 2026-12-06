@@ -11,7 +11,7 @@ import { faSince } from '../../lib/feed.js';
 import { isOffline, queueLike } from '../../lib/outbox.js';
 import { Avatar } from './Avatar';
 import { DayLines, TypeBadge } from './PlanWeek';
-import { PhotoGrid, PhotoViewer } from './PhotoViewer';
+import { PhotoFeature, PhotoViewer } from './PhotoViewer';
 import { ActivityThread, type Me } from './ActivityThread';
 import { Card } from '../ui/card';
 import { cn } from '../../lib/utils';
@@ -31,6 +31,12 @@ export type Activity = {
   like_count: number;
   comment_count: number;
   liked_by_me: boolean;
+  /** The three most recent likers, newest first. */
+  likers?: { id: string; full_name: string | null; avatar_path: string | null }[];
+  last_comment?: {
+    id: string; body: string; created_at: string;
+    author_id: string; author_name: string | null; author_avatar: string | null; author_role?: string | null;
+  } | null;
 };
 
 export function dayTitle(iso: string) {
@@ -50,6 +56,7 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
   const [open, setOpen] = useState(openAtFirst);
   const [viewer, setViewer] = useState<number | null>(null);
   const [likers, setLikers] = useState<any[] | null | false>(false);
+  const [popped, setPopped] = useState(0);
   const mine = a.student_id === me.id;
   const canLike = !mine;
 
@@ -57,7 +64,12 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
   // outbox and the heart stays lit.
   async function toggleLike() {
     const on = !a.liked_by_me;
-    const next = { ...a, liked_by_me: on, like_count: Math.max(0, a.like_count + (on ? 1 : -1)) };
+    if (on) setPopped((n) => n + 1);
+    const others = (a.likers || []).filter((l) => l.id !== me.id);
+    const next = {
+      ...a, liked_by_me: on, like_count: Math.max(0, a.like_count + (on ? 1 : -1)),
+      likers: on ? [{ id: me.id, full_name: me.full_name, avatar_path: me.avatar_path }, ...others].slice(0, 3) : others,
+    };
     onChange?.(next);
     if (isOffline()) { await queueLike(me.id, a.id, on); return; }
     const { error } = await setActivityLike(supabase, a.id, me.id, on);
@@ -125,49 +137,89 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
 
         {a.photos.length > 0 && (
           <div className="mt-3">
-            <PhotoGrid urls={photoUrls} onOpen={setViewer} />
+            <PhotoFeature urls={photoUrls} onOpen={setViewer} />
           </div>
         )}
 
-        <div className="mt-3 flex items-center gap-1">
+        {/* Who liked it, by face and by name — "Salar and 4 others" says more
+            than a bare number. */}
+        {a.like_count > 0 && (
           <button
             type="button"
-            onClick={canLike ? toggleLike : undefined}
-            disabled={!canLike}
+            onClick={showLikers}
+            className="mt-3 flex items-center gap-2 text-start"
+          >
+            <span className="flex -space-x-2 space-x-reverse">
+              {(a.likers || []).slice(0, 3).map((l) => (
+                <Avatar key={l.id} name={l.full_name} path={l.avatar_path} size={22} className="text-[0.6rem] ring-2 ring-card" />
+              ))}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {likedLine(a, me.id)}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* The newest comment, so a reply from Salar is seen without opening
+          anything. Tapping it opens the whole conversation. */}
+      {!open && a.last_comment && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mx-4 mb-3 flex w-[calc(100%-2rem)] items-start gap-2 text-start sm:mx-5 sm:w-[calc(100%-2.5rem)]"
+        >
+          <Avatar name={a.last_comment.author_name} path={a.last_comment.author_avatar} size={26} className="mt-0.5 text-[0.65rem]" />
+          <span className={cn(
+            'nib-sm min-w-0 flex-1 px-3 py-2',
+            a.last_comment.author_role === 'coach' ? 'bg-accent/70' : 'bg-secondary/70',
+          )}>
+            <span className="flex items-center gap-1.5">
+              <b className="truncate text-xs">{a.last_comment.author_name || '—'}</b>
+              {a.last_comment.author_role === 'coach' && (
+                <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[0.55rem] font-bold text-primary-foreground">مربی</span>
+              )}
+              <span className="shrink-0 text-[0.62rem] text-muted-foreground">{faSince(a.last_comment.created_at)}</span>
+            </span>
+            <span dir="auto" className="mt-0.5 line-clamp-2 block text-right text-[0.82rem] leading-6">{a.last_comment.body}</span>
+            {a.comment_count > 1 && (
+              <span className="mt-1 block text-[0.68rem] font-bold text-primary">
+                دیدن هر {faNum(a.comment_count)} نظر
+              </span>
+            )}
+          </span>
+        </button>
+      )}
+
+      {/* Two plain, labelled actions across the foot of the card. */}
+      <div className="flex border-t border-border">
+        {canLike && (
+          <button
+            type="button"
+            onClick={toggleLike}
             aria-pressed={a.liked_by_me}
-            aria-label="پسندیدن"
             className={cn(
-              'nib-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-colors',
-              a.liked_by_me
-                ? 'bg-accent text-primary'
-                : 'text-muted-foreground enabled:hover:bg-secondary enabled:hover:text-foreground',
-              !canLike && 'cursor-default',
+              'flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-bold transition-colors',
+              a.liked_by_me ? 'text-primary' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
             )}
           >
-            <Heart className={cn('size-4', a.liked_by_me && 'fill-current')} />
+            <Heart key={popped} className={cn('size-[1.1rem]', a.liked_by_me && 'fill-current', popped > 0 && a.liked_by_me && 'heart-pop')} />
+            {a.liked_by_me ? 'پسندیدی' : 'پسندیدن'}
           </button>
-          {a.like_count > 0 && (
-            <button
-              type="button"
-              onClick={showLikers}
-              className="nib-pill px-2 py-1.5 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              {faNum(a.like_count)} نفر
-            </button>
+        )}
+        {canLike && <span className="my-2 w-px bg-border" />}
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className={cn(
+            'flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-bold transition-colors',
+            open ? 'text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
           )}
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className={cn(
-              'nib-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold transition-colors',
-              open ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-            )}
-          >
-            <MessageCircle className="size-4" />
-            {a.comment_count > 0 ? faNum(a.comment_count) : 'نظر'}
-          </button>
-        </div>
+        >
+          <MessageCircle className="size-[1.1rem]" />
+          {a.comment_count > 0 ? `${faNum(a.comment_count)} نظر` : 'نظر بده'}
+        </button>
       </div>
 
       {open && (
@@ -178,6 +230,7 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
             me={me}
             autoFocus={!openAtFirst}
             onCount={(n) => { if (n !== a.comment_count) onChange?.({ ...a, comment_count: n }); }}
+            onLatest={(c) => { if (c && c.id !== a.last_comment?.id) onChange?.({ ...a, last_comment: c }); }}
           />
         </div>
       )}
@@ -227,4 +280,20 @@ export function ActivityCard({ a, me, urls, showAuthor = true, open: openAtFirst
       )}
     </Card>
   );
+}
+
+// «سالار پسندید» / «سالار و بیتا پسندیدند» / «سالار، بیتا و ۳ نفر دیگر پسندیدند».
+function likedLine(a: Activity, meId: string) {
+  const names = (a.likers || []).map((l) => (l.id === meId ? 'تو' : first(l.full_name)));
+  const n = a.like_count;
+  if (!names.length) return `${faNum(n)} نفر پسندیدند`;
+  if (n === 1) return `${names[0]} ${names[0] === 'تو' ? 'پسندیدی' : 'پسندید'}`;
+  const shown = names.slice(0, 2);
+  const others = n - shown.length;
+  if (others <= 0) return `${shown.join(' و ')} پسندیدند`;
+  return `${shown.join('، ')} و ${faNum(others)} نفر دیگر پسندیدند`;
+}
+
+function first(name: string | null) {
+  return (name || '').trim().split(/\s+/)[0] || 'یک نفر';
 }

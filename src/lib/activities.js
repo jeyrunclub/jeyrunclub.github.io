@@ -13,6 +13,8 @@ function shape(r) {
   return {
     ...r,
     photos: Array.isArray(r.photos) ? r.photos : [],
+    likers: Array.isArray(r.likers) ? r.likers : [],
+    last_comment: r.last_comment || null,
     like_count: num(r.like_count),
     comment_count: num(r.comment_count),
   };

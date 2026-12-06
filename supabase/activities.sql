@@ -426,3 +426,95 @@ $$;
 drop trigger if exists notify_activity_like on public.activity_likes;
 create trigger notify_activity_like after insert on public.activity_likes
   for each row execute function public._on_activity_like();
+
+-- ---------- who liked it, and the latest comment, on every card ----------
+-- Recreated with two more columns: the three most recent likers (faces on
+-- the card) and the newest comment (shown under it, Salar's included).
+drop function if exists public.activity_list(uuid, uuid, timestamptz, date, int);
+create or replace function public.activity_list(
+  p_user   uuid        default null,
+  p_log    uuid        default null,
+  p_before timestamptz default null,
+  p_before_day date    default null,
+  p_limit  int         default 20
+)
+returns table (
+  id            uuid,
+  student_id    uuid,
+  full_name     text,
+  avatar_path   text,
+  day           date,
+  done          boolean,
+  note          text,
+  workout       text,
+  created_at    timestamptz,
+  updated_at    timestamptz,
+  photos        jsonb,
+  like_count    bigint,
+  comment_count bigint,
+  liked_by_me   boolean,
+  likers        jsonb,
+  last_comment  jsonb
+)
+language sql stable security definer set search_path = public as $$
+  select d.id, d.student_id, p.full_name, p.avatar_path,
+         d.day, d.done, d.note,
+         nullif(btrim(pl.plan_days -> ((extract(dow from d.day)::int + 1) % 7) ->> 'workout'), ''),
+         d.created_at, d.updated_at,
+         coalesce((select jsonb_agg(ph.path order by ph.position, ph.created_at)
+                     from public.activity_photos ph where ph.log_id = d.id), '[]'::jsonb),
+         (select count(*) from public.activity_likes l where l.log_id = d.id),
+         (select count(*) from public.activity_comments c where c.log_id = d.id),
+         exists (select 1 from public.activity_likes l
+                  where l.log_id = d.id and l.user_id = auth.uid()),
+         coalesce((select jsonb_agg(jsonb_build_object('id', lp.id, 'full_name', lp.full_name, 'avatar_path', lp.avatar_path))
+                     from (select pp.id, pp.full_name, pp.avatar_path
+                             from public.activity_likes l join public.profiles pp on pp.id = l.user_id
+                            where l.log_id = d.id
+                            order by l.created_at desc limit 3) lp), '[]'::jsonb),
+         (select jsonb_build_object('id', c.id, 'body', c.body, 'created_at', c.created_at,
+                                    'author_id', c.author_id, 'author_name', cp.full_name,
+                                    'author_avatar', cp.avatar_path, 'author_role', cp.role)
+            from public.activity_comments c join public.profiles cp on cp.id = c.author_id
+           where c.log_id = d.id
+           order by c.created_at desc limit 1)
+    from public.day_logs d
+    join public.profiles p on p.id = d.student_id
+    left join public.plans pl
+           on pl.student_id = d.student_id and pl.week_start = public._week_sat(d.day)
+   where public._is_member()
+     and (p_user is null or d.student_id = p_user)
+     and (p_log  is null or d.id = p_log)
+     and (p_before     is null or d.created_at < p_before)
+     and (p_before_day is null or d.day < p_before_day)
+     and (d.done
+          or coalesce(btrim(d.note), '') <> ''
+          or exists (select 1 from public.activity_photos ph where ph.log_id = d.id))
+   order by
+     case when p_user is not null then d.day end desc nulls last,
+     d.created_at desc
+   limit greatest(1, least(coalesce(p_limit, 20), 50));
+$$;
+revoke execute on function public.activity_list(uuid, uuid, timestamptz, date, int) from public, anon;
+grant  execute on function public.activity_list(uuid, uuid, timestamptz, date, int) to authenticated;
+
+-- ---------- notifications with the face of whoever caused them ----------
+-- A member cannot read other profiles rows, so the bell reads through this.
+drop function if exists public.my_notifications(int);
+create or replace function public.my_notifications(p_limit int default 30)
+returns table (
+  id uuid, kind text, title text, body text, href text, image_path text,
+  read_at timestamptz, created_at timestamptz,
+  actor_id uuid, actor_name text, actor_avatar text
+)
+language sql stable security definer set search_path = public as $$
+  select n.id, n.kind, n.title, n.body, n.href, n.image_path, n.read_at, n.created_at,
+         n.actor_id, a.full_name, a.avatar_path
+    from public.notifications n
+    left join public.profiles a on a.id = n.actor_id
+   where n.user_id = auth.uid()
+   order by n.created_at desc
+   limit greatest(1, least(coalesce(p_limit, 30), 100));
+$$;
+revoke execute on function public.my_notifications(int) from public, anon;
+grant  execute on function public.my_notifications(int) to authenticated;

@@ -6,13 +6,15 @@
 // «اطلاعیه‌ها» is the announcements page it always was, composer included.
 
 import { useEffect, useState } from 'react';
-import { Users } from 'lucide-react';
+import { Users, ChevronLeft, Megaphone } from 'lucide-react';
 import { supabase } from '../../lib/supabase.js';
 import { getProfile, getSessionUser } from '../../lib/session.js';
 import { startOutbox } from '../../lib/outbox.js';
 import { AppHeader } from './AppHeader';
 import { Feed } from './Feed';
 import { ActivityList } from './ActivityList';
+import { Avatar } from './Avatar';
+import { today } from '../../lib/plan.js';
 import type { Me } from './ActivityThread';
 import { cn } from '../../lib/utils';
 
@@ -25,6 +27,7 @@ export function NewsPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [isCoach, setIsCoach] = useState(false);
   const [tab, setTab] = useState<Tab>('all');
+  const [loggedToday, setLoggedToday] = useState(true);
 
   useEffect(() => {
     // A link from a notification about an announcement opens on announcements.
@@ -47,6 +50,13 @@ export function NewsPage() {
       setMe({ id: p.id, full_name: p.full_name, avatar_path: p.avatar_path ?? null, role: p.role });
       setIsCoach(p.role === 'coach');
       setLoading(false);
+      // Has this runner logged anything today? If not, the feed opens with
+      // an invitation to — the club's page is where the habit is seen.
+      if (p.role !== 'coach') {
+        const { data } = await supabase.from('day_logs').select('done')
+          .eq('student_id', p.id).eq('day', today()).maybeSingle();
+        setLoggedToday(!!data?.done);
+      }
     })();
   }, []);
 
@@ -90,6 +100,38 @@ export function NewsPage() {
           <Feed me={me} isCoach={isCoach} page />
         ) : (
           <>
+            {tab === 'all' && !isCoach && !loggedToday && (
+              <a
+                href="/app"
+                className="nib flex items-center gap-3 border border-dashed border-primary/40 bg-accent/40 p-4 transition-colors hover:bg-accent/70"
+              >
+                <Avatar name={me.full_name} path={me.avatar_path} size={42} />
+                <span className="min-w-0 flex-1">
+                  <b className="block text-sm">امروز تمرین کردی؟</b>
+                  <span className="block text-xs text-muted-foreground">ثبتش کن تا سالار و بچه‌ها ببینند.</span>
+                </span>
+                <span className="nib-pill inline-flex shrink-0 items-center gap-1 bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground">
+                  ثبت تمرین
+                  <ChevronLeft className="size-3.5" />
+                </span>
+              </a>
+            )}
+            {tab === 'all' && isCoach && (
+              <button
+                type="button"
+                onClick={() => choose('news')}
+                className="nib flex items-center gap-3 border border-dashed border-primary/40 bg-accent/40 p-4 text-start transition-colors hover:bg-accent/70"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Megaphone className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-sm">خبری برای باشگاه داری؟</b>
+                  <span className="block text-xs text-muted-foreground">یک اطلاعیه بنویس؛ برای همه اعلان می‌رود.</span>
+                </span>
+                <ChevronLeft className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            )}
             {tab === 'all' && <Feed me={me} isCoach={isCoach} pinned />}
             <ActivityList me={me} empty="هنوز کسی فعالیتی ثبت نکرده." />
           </>

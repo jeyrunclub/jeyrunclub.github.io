@@ -5,7 +5,12 @@
 // announcing a record day, writing a week's plan and asking to join all
 // produce one as a side effect of the write itself.
 
+// Through my_notifications() so each row carries the name and picture of
+// whoever caused it; the plain table read is the fallback if that function
+// is missing (an older database).
 export async function fetchNotifications(supabase, limit = 30) {
+  const rpc = await supabase.rpc('my_notifications', { p_limit: limit });
+  if (!rpc.error) return rpc.data || [];
   const { data, error } = await supabase.from('notifications')
     .select('*')
     .order('created_at', { ascending: false })

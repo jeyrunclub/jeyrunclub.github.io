@@ -6,7 +6,11 @@
 // that happened since they last looked is in one place, with a count on it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, BellOff, BellRing, X, Trash2 } from 'lucide-react';
+import {
+  Bell, BellOff, BellRing, X, Trash2, Heart, MessageCircle, StickyNote, Megaphone,
+  CalendarCheck, Trophy, UserPlus,
+} from 'lucide-react';
+import { Avatar } from './Avatar';
 import { supabase } from '../../lib/supabase.js';
 import { faNum } from '../../lib/plan.js';
 import { faSince, signedFeedUrls } from '../../lib/feed.js';
@@ -23,7 +27,43 @@ type Note = {
   id: string; kind: string; title: string; body: string | null;
   href: string | null; image_path: string | null;
   read_at: string | null; created_at: string;
+  actor_id?: string | null; actor_name?: string | null; actor_avatar?: string | null;
 };
+
+// What happened, as a small badge on the face of whoever did it.
+const KINDS: Record<string, { Icon: typeof Bell; tone: string }> = {
+  activity_like:    { Icon: Heart,         tone: 'bg-primary' },
+  activity_comment: { Icon: MessageCircle, tone: 'bg-long' },
+  comment:          { Icon: MessageCircle, tone: 'bg-long' },
+  activity_note:    { Icon: StickyNote,    tone: 'bg-tempo' },
+  announcement:     { Icon: Megaphone,     tone: 'bg-primary' },
+  plan:             { Icon: CalendarCheck, tone: 'bg-easy' },
+  event:            { Icon: Trophy,        tone: 'bg-tempo' },
+  signup:           { Icon: UserPlus,      tone: 'bg-strength' },
+};
+
+export function NoteFace({ n }: { n: Note }) {
+  const k = KINDS[n.kind] || { Icon: Bell, tone: 'bg-muted-foreground' };
+  return (
+    <span className="relative mt-0.5 shrink-0">
+      {n.actor_id
+        ? <Avatar name={n.actor_name || n.title} path={n.actor_avatar} size={36} />
+        : (
+          <span className={cn('flex size-9 items-center justify-center rounded-full text-white', k.tone)}>
+            <k.Icon className="size-4" />
+          </span>
+        )}
+      {n.actor_id && (
+        <span className={cn(
+          'absolute -bottom-0.5 -end-1 flex size-[1.15rem] items-center justify-center rounded-full text-white ring-2 ring-card',
+          k.tone,
+        )}>
+          <k.Icon className={cn('size-2.5', n.kind === 'activity_like' && 'fill-current')} strokeWidth={2.6} />
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function NotificationBell({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
@@ -188,16 +228,8 @@ export function NotificationBell({ userId }: { userId: string }) {
                 const lead = (n.body && n.body.trim()) || n.title;
                 const under = lead === n.title ? '' : n.title;
                 const inner = (
-                  <div className="flex items-start gap-2.5">
-                    {n.image_path && thumbs[n.image_path] && (
-                      <img
-                        src={thumbs[n.image_path]}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="nib-sm size-10 shrink-0 border border-border object-cover"
-                      />
-                    )}
+                  <div className="flex items-start gap-3">
+                    <NoteFace n={n} />
                     <div className="min-w-0 flex-1 pe-4">
                       <p dir="auto" className="line-clamp-2 text-right text-[0.8rem] font-semibold">
                         {lead}
@@ -209,6 +241,15 @@ export function NotificationBell({ userId }: { userId: string }) {
                         </span>
                       </div>
                     </div>
+                    {n.image_path && thumbs[n.image_path] && (
+                      <img
+                        src={thumbs[n.image_path]}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="nib-sm me-3 size-10 shrink-0 border border-border object-cover"
+                      />
+                    )}
                   </div>
                 );
                 const cls = cn(

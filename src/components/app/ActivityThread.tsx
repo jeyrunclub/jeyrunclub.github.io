@@ -17,7 +17,7 @@ import { cn } from '../../lib/utils';
 
 export type Me = { id: string; full_name: string | null; avatar_path: string | null; role?: string };
 
-type Comment = {
+export type Comment = {
   id: string; body: string; created_at: string;
   author_id: string; author_name: string | null; author_avatar: string | null;
   author_role?: string | null;
@@ -33,12 +33,14 @@ export function uuid() {
   }
 }
 
-export function ActivityThread({ logId, ownerId, me, onCount, autoFocus }: {
+export function ActivityThread({ logId, ownerId, me, onCount, onLatest, autoFocus }: {
   logId: string;
   /** The runner whose activity this is — they may remove comments on it. */
   ownerId: string;
   me: Me;
   onCount?: (n: number) => void;
+  /** The newest comment that reached the server, for the card's preview. */
+  onLatest?: (c: Comment | null) => void;
   autoFocus?: boolean;
 }) {
   const key = `thread:${logId}`;
@@ -89,6 +91,8 @@ export function ActivityThread({ logId, ownerId, me, onCount, autoFocus }: {
   const all = [...(comments || []), ...queued.filter((q) => !(comments || []).some((c) => c.id === q.id))];
 
   useEffect(() => { if (comments) onCount?.(all.length); }, [all.length, !!comments]);
+  const latest = comments && comments.length ? comments[comments.length - 1] : null;
+  useEffect(() => { if (comments) onLatest?.(latest); }, [latest?.id]);
 
   async function send() {
     const body = draft.trim();

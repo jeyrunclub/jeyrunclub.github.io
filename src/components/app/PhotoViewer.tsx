@@ -1,6 +1,6 @@
 // Full-screen photos, one at a time, with swipe and arrows between them.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
 
 export function PhotoViewer({ urls, start = 0, onClose, onDelete }: {
@@ -137,6 +137,46 @@ export function PhotoGrid({ urls, onOpen, pendingFrom }: {
           )}
         </button>
       ))}
+    </div>
+  );
+}
+
+// For the club's cards: the first photo carries the activity, full width; the
+// rest sit under it as a strip, the last one saying how many more there are.
+export function PhotoFeature({ urls, onOpen }: {
+  urls: (string | undefined)[];
+  onOpen: (index: number) => void;
+}) {
+  const n = urls.length;
+  if (!n) return null;
+  const rest = urls.slice(1, 4);
+  const hidden = n - 4;
+  const tile = (u: string | undefined, i: number, cls: string, extra?: ReactNode) => (
+    <button
+      key={i}
+      type="button"
+      onClick={() => u && onOpen(i)}
+      className="nib-sm relative block overflow-hidden border border-border bg-muted"
+    >
+      {u
+        ? <img src={u} alt="" loading="lazy" decoding="async" className={`${cls} w-full object-cover`} />
+        : <div className={`${cls} w-full animate-pulse`} />}
+      {extra}
+    </button>
+  );
+  return (
+    <div className="flex flex-col gap-1.5">
+      {tile(urls[0], 0, n === 1 ? 'max-h-[28rem] min-h-48' : 'aspect-[4/3]')}
+      {rest.length > 0 && (
+        <div className={`grid gap-1.5 ${rest.length === 1 ? 'grid-cols-1' : rest.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {rest.map((u, j) => tile(u, j + 1, rest.length === 1 ? 'aspect-[16/9]' : 'aspect-square',
+            j === rest.length - 1 && hidden > 0 ? (
+              <span className="figures absolute inset-0 flex items-center justify-center bg-black/45 text-lg font-extrabold text-white">
+                +{String(hidden).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d])}
+              </span>
+            ) : undefined))}
+        </div>
+      )}
     </div>
   );
 }
