@@ -130,7 +130,7 @@ export function LeaderboardPage() {
             <h1 className="display mt-1 text-3xl">قهرمان‌های جیران</h1>
             <p className="mt-1 text-sm text-white/85">
               {mode === 'league'
-                ? 'لیگ این هفته: XP از شنبه تا جمعه. هر شنبه از صفر!'
+                ? 'لیگ این هفته: امتیازها از شنبه تا جمعه. هر شنبه از صفر!'
                 : mode === 'sessions'
                   ? 'بر اساس تعداد تمرین‌هایی که ثبت شده.'
                   : 'بر اساس رکورد ۱۰ کیلومتر.'}
@@ -238,7 +238,7 @@ export function LeaderboardPage() {
                   {mode === 'league' ? (
                     <span className="figures shrink-0 text-end">
                       <span className="block text-xl font-extrabold leading-none tabular-nums">{faNum((row as any).xp_week)}</span>
-                      <span className="text-[0.6rem] font-bold text-muted-foreground">XP</span>
+                      <span className="text-[0.6rem] font-bold text-muted-foreground">امتیاز</span>
                     </span>
                   ) : mode === 'sessions' ? (
                     <span className="figures shrink-0 text-xl font-extrabold tabular-nums">
@@ -263,7 +263,7 @@ export function LeaderboardPage() {
 
         <p className="text-center text-xs text-muted-foreground">
           {mode === 'league'
-            ? 'هر جلسه ۱۰ XP؛ جلسه‌ی برنامه +۵، مسافت/زمان +۵، عکس +۳، یادداشت +۲.'
+            ? 'هر جلسه ۱۰ امتیاز؛ جلسه‌ی برنامه +۵، مسافت/زمان +۵، عکس +۳، یادداشت +۲.'
             : mode === 'sessions'
             ? 'هر روزی که در برنامه‌ات «انجام شد» بزنی، یک تمرین به حساب تو اضافه می‌شود.'
             : 'رکوردت را در پروفایلت (ویرایش پروفایل) ثبت کن تا اینجا دیده شود.'}

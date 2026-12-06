@@ -46,13 +46,13 @@ export function confetti({ x = window.innerWidth / 2, y = window.innerHeight / 3
 export function floatText(text, { x = window.innerWidth / 2, y = window.innerHeight / 2 } = {}) {
   const el = document.createElement('div');
   el.textContent = text;
-  el.dir = 'ltr';
+  el.dir = 'rtl';
   Object.assign(el.style, {
     position: 'fixed', left: `${x}px`, top: `${y}px`, transform: 'translate(-50%, 0)',
     zIndex: '81', pointerEvents: 'none', fontWeight: '800', fontSize: '1rem',
     padding: '0.35rem 0.8rem', borderRadius: '999px', color: '#fff',
     background: 'linear-gradient(180deg,#f5b400,#d98e00)', boxShadow: '0 6px 18px rgba(0,0,0,.18)',
-    fontFamily: 'var(--font-figure), system-ui, sans-serif',
+    fontFamily: 'inherit',
     transition: 'transform 1.1s cubic-bezier(.22,1,.36,1), opacity 1.1s ease',
   });
   document.body.appendChild(el);

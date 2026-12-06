@@ -46,7 +46,7 @@ const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100];
 // new badge, each announced once.
 export async function celebrateTick(uid: string, xpGain: number, at?: { x: number; y: number }) {
   confetti(at ? { x: at.x, y: at.y } : undefined);
-  floatText(`+${xpGain} XP`, at ? { x: at.x, y: at.y - 20 } : undefined);
+  floatText(`${faNum(xpGain)} امتیاز ✨`, at ? { x: at.x, y: at.y - 20 } : undefined);
 
   const before: Game | null = peek(`game:${uid}`) || null;
   drop(`game:${uid}`);
@@ -60,7 +60,7 @@ export async function celebrateTick(uid: string, xpGain: number, at?: { x: numbe
     if (l1.number > l0.number) {
       setTimeout(() => {
         confetti({ count: 160 });
-        banner({ icon: l1.icon, title: `سطح تازه: ${l1.name}!`, body: `${faNum(after.xp_total)} XP — جیران بهت افتخار می‌کنه` });
+        banner({ icon: l1.icon, title: `سطح تازه: ${l1.name}!`, body: `${faNum(after.xp_total)} امتیاز — جیران بهت افتخار می‌کنه` });
       }, 700);
       return;
     }
@@ -99,7 +99,7 @@ export function GameBar({ uid }: { uid: string }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <b className="truncate text-sm">سطح {faNum(lv.number)} — {lv.name}</b>
-            <span className="figures shrink-0 text-xs font-bold text-muted-foreground">{faNum(game.xp_total)} XP</span>
+            <span className="figures shrink-0 text-xs font-bold text-muted-foreground">{faNum(game.xp_total)} امتیاز</span>
           </div>
           <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted">
             <div
@@ -108,7 +108,7 @@ export function GameBar({ uid }: { uid: string }) {
             />
           </div>
           <p className="figures mt-1 text-[0.65rem] text-muted-foreground">
-            {faNum(lv.toNext)} XP تا سطح بعد
+            {faNum(lv.toNext)} امتیاز تا سطح بعد
           </p>
         </div>
       </div>
@@ -130,7 +130,7 @@ export function GameBar({ uid }: { uid: string }) {
           <span className="text-2xl leading-none">🏆</span>
           <div className="min-w-0 flex-1">
             <div className="figures text-lg font-extrabold leading-none">{faNum(game.xp_week)}</div>
-            <div className="mt-0.5 text-[0.62rem] font-semibold text-muted-foreground">XP این هفته — لیگ</div>
+            <div className="mt-0.5 text-[0.62rem] font-semibold text-muted-foreground">امتیاز این هفته — لیگ</div>
           </div>
           <ChevronLeft className="size-4 shrink-0 text-muted-foreground" />
         </a>
