@@ -1,4 +1,4 @@
-name: Deploy Astro to GitHub Pages
+name: Deploy to Cloudflare Pages
 
 on:
   push:
@@ -7,11 +7,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: deploy
   cancel-in-progress: false
 
 jobs:
@@ -41,11 +39,11 @@ jobs:
           NODE_VERSION: 22
 
       # Cloudflare Pages: reachable from Iran without a VPN, where GitHub
-      # Pages is not. Deployed from a copy of dist outside the repo so
-      # wrangler sees a folder of files, not an Astro project it might try
-      # to "auto-configure". Skipped until the token secret exists.
+      # Pages and Vercel are not (and *.pages.dev is DNS-filtered, so the
+      # site is only ever reached as jeyrun.com). Deployed from a copy of
+      # dist outside the repo so wrangler sees a folder of files, not an
+      # Astro project it might try to "auto-configure".
       - name: Deploy to Cloudflare Pages
-        if: env.CLOUDFLARE_API_TOKEN != ''
         env:
           CLOUDFLARE_ACCOUNT_ID: fb08b787d1b71a01c7eece4a7a0229ba
         run: |
@@ -53,19 +51,3 @@ jobs:
           cd "$RUNNER_TEMP"
           npx -y wrangler@4 pages deploy site --project-name jeyrun --branch main \
             --commit-hash "$GITHUB_SHA" --commit-message "$(git -C "$GITHUB_WORKSPACE" log -1 --pretty=%s)"
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
