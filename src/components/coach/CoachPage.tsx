@@ -30,7 +30,7 @@ import { painLabel, skipLabel, PAIN_LEVELS } from '../app/CheckIn';
 import { EventCard } from '../app/EventCard';
 import { PlanText } from '../app/PlanText';
 import { WeekList, TypeBadge, type Day } from '../app/PlanWeek';
-import { Avatar as Photo, AvatarPicker } from '../app/Avatar';
+import { Avatar as Photo } from '../app/Avatar';
 import { Card } from '../ui/card';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -595,18 +595,8 @@ export function CoachPage() {
           )}
         </Card>
 
-        {/* The coach's own picture, and anyone who was turned away. Both are
-            housekeeping, so they sit at the far end of the page. */}
-        {profile && (
-          <Card className="p-4">
-            <AvatarPicker
-              userId={profile.id}
-              name={profile.full_name}
-              path={coachAvatar}
-              onChange={setCoachAvatar}
-            />
-          </Card>
-        )}
+        {/* Anyone who was turned away: housekeeping, at the far end. Salar's
+            own picture is edited from his profile. */}
 
         {rejectedUsers.length > 0 && (
           <details className="nib border border-border bg-card/60 px-5 py-3 text-sm">
