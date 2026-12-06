@@ -47,6 +47,8 @@ export function LeaderboardPage() {
   const [isCoach, setIsCoach] = useState(boot.cp?.role === 'coach');
   const [rows, setRows] = useState<Row[]>(boot.rows || []);
   const [mode, setMode] = useState<Mode>('league');
+  // The points board ranks either this week (resets Saturday) or all time.
+  const [span, setSpan] = useState<'week' | 'all'>('week');
   // This week's XP league: its own read, cached like the board.
   const [league, setLeague] = useState<any[] | null>(() => peek('league') || null);
   useEffect(() => {
@@ -87,7 +89,12 @@ export function LeaderboardPage() {
   }, []);
 
   const ordered = useMemo(() => {
-    if (mode === 'league') return (league || []) as any[]; // ordered by XP this week
+    if (mode === 'league') {
+      const l = [...((league || []) as any[])];
+      return span === 'week'
+        ? l   // already ordered by this week's points
+        : l.sort((a, b) => b.xp_total - a.xp_total || b.xp_week - a.xp_week);
+    }
     if (mode === 'sessions') return rows; // already ordered by the function
     // Fastest first; anyone without a readable time goes to the bottom.
     return [...rows].sort((a, b) => {
@@ -98,13 +105,13 @@ export function LeaderboardPage() {
       if (y === null) return -1;
       return x - y;
     });
-  }, [rows, mode, league]);
+  }, [rows, mode, league, span]);
 
   // Only rows that actually carry the measure get a rank number.
   const ranked = useMemo(() => {
     let n = 0;
     return ordered.map((r) => {
-      const counts = mode === 'league' ? (r as any).xp_week > 0
+      const counts = mode === 'league' ? (span === 'week' ? (r as any).xp_week : (r as any).xp_total) > 0
         : mode === 'sessions' ? r.done_total > 0 : prSeconds(r.pr_10k) !== null;
       return { row: r, rank: counts ? ++n : null };
     });
@@ -130,7 +137,9 @@ export function LeaderboardPage() {
             <h1 className="display mt-1 text-3xl">قهرمان‌های جیران</h1>
             <p className="mt-1 text-sm text-white/85">
               {mode === 'league'
-                ? 'لیگ این هفته: امتیازها از شنبه تا جمعه. هر شنبه از صفر!'
+                ? span === 'week'
+                  ? 'امتیازهای این هفته، از شنبه تا جمعه. هر شنبه از صفر!'
+                  : 'همه‌ی امتیازها از روز اول.'
                 : mode === 'sessions'
                   ? 'بر اساس تعداد تمرین‌هایی که ثبت شده.'
                   : 'بر اساس رکورد ۱۰ کیلومتر.'}
@@ -160,7 +169,7 @@ export function LeaderboardPage() {
 
         {/* Mode switch */}
         <div className="flex gap-1 self-center rounded-full border border-border bg-card p-1 shadow-sm">
-          {([['league', 'لیگ هفته', Zap], ['sessions', 'تمرین‌ها', Flame], ['pr', 'رکورد ۱۰k', Timer]] as const).map(
+          {([['league', 'امتیاز', Zap], ['sessions', 'تمرین‌ها', Flame], ['pr', 'رکورد ۱۰k', Timer]] as const).map(
             ([v, label, I]) => (
               <button
                 key={v}
@@ -179,6 +188,25 @@ export function LeaderboardPage() {
             ),
           )}
         </div>
+
+        {mode === 'league' && (
+          <div className="-mt-2 flex gap-0.5 self-center rounded-full bg-secondary p-0.5 text-xs font-bold">
+            {([['week', 'این هفته'], ['all', 'همه‌ی زمان‌ها']] as const).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setSpan(v)}
+                aria-pressed={span === v}
+                className={cn(
+                  'nib-pill px-4 py-1 transition-all',
+                  span === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {ranked.length === 0 ? (
           <Card className="flex flex-col items-center gap-3 p-12 text-center text-muted-foreground">
@@ -224,7 +252,7 @@ export function LeaderboardPage() {
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       {mode === 'league'
-                        ? `${levelFor((row as any).xp_total).icon} ${levelFor((row as any).xp_total).name}${(row as any).streak > 0 ? ` — 🔥 ${faNum((row as any).streak)}` : ''}`
+                        ? `${levelFor((row as any).xp_total).icon} ${levelFor((row as any).xp_total).name} — ${span === 'week' ? `کل: ${faNum((row as any).xp_total)}` : `این هفته: ${faNum((row as any).xp_week)}`}${(row as any).streak > 0 ? ` — 🔥 ${faNum((row as any).streak)}` : ''}`
                         : mode === 'sessions'
                         ? row.done_week > 0
                           ? `${faNum(row.done_week)} تمرین در ۷ روز گذشته`
@@ -237,7 +265,7 @@ export function LeaderboardPage() {
 
                   {mode === 'league' ? (
                     <span className="figures shrink-0 text-end">
-                      <span className="block text-xl font-extrabold leading-none tabular-nums">{faNum((row as any).xp_week)}</span>
+                      <span className="block text-xl font-extrabold leading-none tabular-nums">{faNum(span === 'week' ? (row as any).xp_week : (row as any).xp_total)}</span>
                       <span className="text-[0.6rem] font-bold text-muted-foreground">امتیاز</span>
                     </span>
                   ) : mode === 'sessions' ? (
