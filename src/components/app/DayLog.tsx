@@ -101,7 +101,6 @@ export function DayLog({ studentId, day, log, onChange, bare, me, planned }: {
   const [pain, setPain] = useState<Pain>(() => toPain(log));
   const [skip, setSkip] = useState<Skip>(() => toSkip(log));
   const [details, setDetails] = useState<Details>(() => toDetails(log));
-  const [showDetails, setShowDetails] = useState(false);
   const [busy, setBusy] = useState<'' | 'done' | 'note' | 'photo'>('');
   const [error, setError] = useState<string | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>(() => cachedSignedUrls(log?.photos || []));
@@ -119,7 +118,6 @@ export function DayLog({ studentId, day, log, onChange, bare, me, planned }: {
     [day, log?.pain_level, (log?.pain_areas || []).join(','), log?.skip_reason, log?.skip_note]);
   useEffect(() => { setDetails(toDetails(log)); },
     [day, log?.distance_km, log?.duration_s, log?.effort, log?.feeling]);
-  useEffect(() => { setShowDetails(false); }, [day]);
 
   // The bucket is private: sign every photo, in one request.
   useEffect(() => {
@@ -329,27 +327,26 @@ export function DayLog({ studentId, day, log, onChange, bare, me, planned }: {
           <span className="block text-xs text-muted-foreground">
             {done
               ? log?.queued ? 'روی گوشی ذخیره شد؛ با اتصال ارسال می‌شود.' : 'برای سالار و باشگاه ثبت شد.'
-              : 'بعد از تمرین اینجا را بزن.'}
+              : 'بعد از تمرین اینجا را بزن؛ بعد مسافت و زمان را بنویس.'}
           </span>
         </span>
         {log?.queued && <CloudOff className="size-4 shrink-0 text-muted-foreground" aria-label="در انتظار اتصال" />}
       </button>
 
-      {/* How far, how long, how hard — after the tick, and only if wanted. */}
+      {/* How far, how long, how hard — open as soon as the session is ticked.
+          It used to sit behind a small dashed button that nobody found. */}
       {(done || hasDetails) && (
-        showDetails || hasDetails ? (
-          <div className="rise mt-3">
-            <LogDetails value={details} onChange={setDetails} />
+        <div className="rise mt-3">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold">مسافت، زمان و سختی</span>
+            {!hasDetails && (
+              <span className="rounded-full bg-saffron/20 px-2 py-0.5 text-[0.62rem] font-bold text-[#8a6200]">
+                +۵ امتیاز
+              </span>
+            )}
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowDetails(true)}
-            className="nib-sm mt-3 flex w-full items-center justify-center gap-1.5 border border-dashed border-border py-2.5 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
-          >
-            + مسافت، زمان و سختی
-          </button>
-        )
+          <LogDetails value={details} onChange={setDetails} />
+        </div>
       )}
 
       {/* Did it hurt — after a session that happened. */}
@@ -388,7 +385,7 @@ export function DayLog({ studentId, day, log, onChange, bare, me, planned }: {
               disabled={busy === 'note'}
             >
               {busy === 'note' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              ذخیره
+              {detailsDirty && !hasDetails && Object.values(draft).some((v) => v !== null) ? 'ذخیره (+۵ امتیاز)' : 'ذخیره'}
             </Button>
           </div>
         )}
