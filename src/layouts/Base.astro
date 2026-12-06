@@ -78,11 +78,13 @@ const crumbs = !section || noindex || !labels[section] ? [] : [
   { name: labels[section], url: new URL(sectionPath, Astro.site).toString() },
   ...(segments.length > 1 ? [{ name: crumb ?? title, url: canonical }] : []),
 ];
-const breadcrumbLd = crumbs.length && {
+// null, not `crumbs.length && …`: on the home page that is 0, and Astro
+// printed the 0 into <head>, where the browser moved it to the top of the page.
+const breadcrumbLd = crumbs.length ? {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url })),
-};
+} : null;
 ---
 <!DOCTYPE html>
 <html lang={lang} dir={dir}>
