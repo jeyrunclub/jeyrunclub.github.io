@@ -50,7 +50,10 @@ const partnerRoutes = [
     alternateName: 'جیران',
     url: 'https://jeyrun.com/en/',
     logo: 'https://jeyrun.com/images/logo.png',
-    coach: {
+    image: 'https://jeyrun.com/images/logo.png',
+    // founder, not coach: schema.org's coach belongs to SportsTeam, and a
+    // SportsClub is a LocalBusiness, so validators flagged it as unknown.
+    founder: {
       '@type': 'Person',
       name: 'Salar Piri',
       alternateName: 'سالار پیری',

@@ -14,6 +14,8 @@ const { Content } = await render(post);
 const card = await getImage({ src: byFile(post.data.heroImage).image, ...SHARE_CARD });
 const related = await getEntries(post.data.related);
 const { source } = post.data;
+// The English translation, if one names this post as its original.
+const en = (await getCollection('blogEn')).find((e) => e.data.fa?.id === post.id);
 // Posts based on another publisher's article are the club's, not Salar's own.
 const author = source
   ? { '@type': 'Organization', name: 'جیران', url: new URL('/', Astro.site).toString() }
@@ -22,7 +24,7 @@ const author = source
 <Base
   title={`${post.data.title} — بلاگ جیران`}
   description={post.data.description}
-  alternate={null}
+  alternate={en ? `/en/blog/${en.id}/` : null}
   ogImage={card.src}
   ogImageAlt={post.data.title}
   crumb={post.data.title}

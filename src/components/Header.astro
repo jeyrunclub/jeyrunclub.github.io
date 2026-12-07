@@ -3,7 +3,7 @@ import { nav, altLangUrl, type Lang } from '../i18n/nav';
 
 export interface Props {
   lang?: Lang;
-  /** The page in the other language; null when it has none (e.g. the blog). */
+  /** The page in the other language; null when it has none (e.g. an untranslated post). */
   alt?: string | null;
 }
 const { lang = 'fa', alt: altProp } = Astro.props;
@@ -19,7 +19,7 @@ const alt = altProp === undefined
 // Build paths per lang
 const p = lang === 'fa'
   ? { home: '/', coach: '/coach/', services: '/services/', races: '/races/', calendar: '/calendar/', partners: '/partners/', gallery: '/gallery/', blog: '/blog/', join: '/#join' }
-  : { home: '/en/', coach: '/en/coach/', services: '/en/services/', races: '/en/races/', calendar: '/en/calendar/', partners: '/en/partners/', gallery: '/en/gallery/', blog: '/blog/', join: '/en/#join' };
+  : { home: '/en/', coach: '/en/coach/', services: '/en/services/', races: '/en/races/', calendar: '/en/calendar/', partners: '/en/partners/', gallery: '/en/gallery/', blog: '/en/blog/', join: '/en/#join' };
 ---
 <header class="site-header">
   <div class="container header-inner">
@@ -35,7 +35,7 @@ const p = lang === 'fa'
       <a href={p.calendar} class:list={[isActive(p.calendar) && 'active']}>{t.calendar}</a>
       <a href={p.partners} class:list={[isActive(p.partners) && 'active']}>{t.partners}</a>
       <a href={p.gallery} class:list={[isActive(p.gallery) && 'active']}>{t.gallery}</a>
-      {lang === 'fa' && <a href={p.blog} class:list={[path.startsWith('/blog') && 'active']}>{t.blog}</a>}
+      <a href={p.blog} class:list={[path.startsWith(p.blog.slice(0, -1)) && 'active']}>{t.blog}</a>
       <a href="/app" class:list={[path.startsWith('/app') && 'active']}>{t.app}</a>
       <a href={p.join} class="nav-cta">{t.join}</a>
       <a href={alt} class="nav-lang" title={t.langToggleLabel} aria-label={t.langToggleLabel}>{t.langToggleTo}</a>
@@ -65,7 +65,7 @@ const p = lang === 'fa'
     <a href={p.calendar} class:list={[isActive(p.calendar) && 'active']}>{t.calendar}</a>
     <a href={p.partners} class:list={[isActive(p.partners) && 'active']}>{t.partners}</a>
     <a href={p.gallery} class:list={[isActive(p.gallery) && 'active']}>{t.gallery}</a>
-    {lang === 'fa' && <a href={p.blog} class:list={[path.startsWith('/blog') && 'active']}>{t.blog}</a>}
+    <a href={p.blog} class:list={[path.startsWith(p.blog.slice(0, -1)) && 'active']}>{t.blog}</a>
     <a href="/app" class:list={[path.startsWith('/app') && 'active']}>{t.app}</a>
     <a href={p.join} class="nav-cta">{t.join}</a>
     <a href={alt} class="nav-quick-lang" title={t.langToggleLabel} aria-label={t.langToggleLabel}>{t.langToggleTo}</a>

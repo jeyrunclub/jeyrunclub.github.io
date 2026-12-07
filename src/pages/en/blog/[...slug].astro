@@ -1,0 +1,85 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getImage } from 'astro:assets';
+import { getCollection, getEntries, render } from 'astro:content';
+import { byFile, SHARE_CARD } from '../../../lib/gallery.js';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blogEn');
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const card = await getImage({ src: byFile(post.data.heroImage).image, ...SHARE_CARD });
+const related = await getEntries(post.data.related);
+const { source, fa } = post.data;
+// Same rule as the Persian blog: a post based on another publisher's article
+// is the club's, not Salar's own.
+const author = source
+  ? { '@type': 'Organization', name: 'Jeyrun', url: new URL('/en/', Astro.site).toString() }
+  : { '@type': 'Person', name: 'Salar Piri', alternateName: 'سالار پیری', url: new URL('/en/coach/', Astro.site).toString() };
+---
+<Base
+  lang="en"
+  title={`${post.data.title} — Jeyrun Blog`}
+  description={post.data.description}
+  alternate={fa ? `/blog/${fa.id}/` : null}
+  ogImage={card.src}
+  ogImageAlt={post.data.title}
+  crumb={post.data.title}
+  ogType="article"
+  publishedTime={post.data.isoDate}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.data.title,
+    description: post.data.description,
+    datePublished: post.data.isoDate.toISOString(),
+    dateModified: (post.data.updated ?? post.data.isoDate).toISOString(),
+    inLanguage: 'en',
+    mainEntityOfPage: new URL(`/en/blog/${post.id}/`, Astro.site).toString(),
+    image: new URL(card.src, Astro.site).toString(),
+    author,
+    ...(source && { isBasedOn: source.url }),
+    ...(fa && { translationOfWork: { '@type': 'BlogPosting', url: new URL(`/blog/${fa.id}/`, Astro.site).toString() } }),
+    publisher: { '@type': 'Organization', name: 'Jeyrun', logo: { '@type': 'ImageObject', url: new URL('/images/logo.png', Astro.site).toString() } },
+  })} />
+  <div class="article-main">
+    <div class="container article-container">
+      <a href="/en/blog/" class="back-link">← Back to the blog</a>
+      <article>
+        <span class="article-tag">{post.data.tag}</span>
+        <h1 class="article-title">{post.data.title}</h1>
+        <p class="article-meta">{post.data.date}{post.data.readTime && ` · ${post.data.readTime}`}</p>
+        <div class="article-content">
+          <Content />
+        </div>
+        {source && (
+          <p class="article-source">
+            Based on an article by <a href={source.url} target="_blank" rel="noopener">{source.name}</a>
+          </p>
+        )}
+        <footer class="article-footer">
+          <p>Want to train with Salar?</p>
+          <a href="https://wa.me/989128889975" target="_blank" rel="noopener" class="btn btn-primary">Message on WhatsApp</a>
+        </footer>
+      </article>
+      {related.length > 0 && (
+        <aside class="article-related">
+          <h2>Keep reading</h2>
+          <div class="post-grid">
+            {related.map((p) => (
+              <a class="post-card" href={`/en/blog/${p.id}/`}>
+                <span class="post-tag">{p.data.tag}</span>
+                <h3>{p.data.title}</h3>
+                <p>{p.data.description}</p>
+              </a>
+            ))}
+          </div>
+        </aside>
+      )}
+    </div>
+  </div>
+</Base>

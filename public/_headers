@@ -1,0 +1,7 @@
+# Every deploy is also served at jeyrun.pages.dev and <hash>.jeyrun.pages.dev.
+# Their pages already carry a jeyrun.com canonical; this keeps the copies out
+# of the index outright, so Google never has to pick between them.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

@@ -5,18 +5,22 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { readdirSync, readFileSync } from 'node:fs';
 
-// lastmod for the blog, read from each post's front matter (`updated`, else
+// lastmod for the blogs, read from each post's front matter (`updated`, else
 // `isoDate`). Only pages with a date someone actually set get one: a lastmod
 // stamped with the build time on every page teaches Google to ignore it.
-const BLOG = './src/content/blog';
-const postDates = Object.fromEntries(
-  readdirSync(BLOG).filter((f) => f.endsWith('.md')).map((f) => {
-    const fm = readFileSync(`${BLOG}/${f}`, 'utf8').split('---')[1] ?? '';
+// Keyed by the post's URL path; each blog's index gets its newest post's date.
+const postDates = {};
+const newest = {};
+for (const [dir, prefix] of [['./src/content/blog', '/blog/'], ['./src/content/blog-en', '/en/blog/']]) {
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const fm = readFileSync(`${dir}/${f}`, 'utf8').split('---')[1] ?? '';
     const field = (k) => fm.match(new RegExp(`^${k}:\\s*(\\S+)`, 'm'))?.[1];
-    return [f.replace(/\.md$/, ''), field('updated') ?? field('isoDate')];
-  }).filter(([, d]) => d),
-);
-const newestPost = Object.values(postDates).sort().at(-1);
+    const date = field('updated') ?? field('isoDate');
+    if (!date) continue;
+    postDates[`${prefix}${f.replace(/\.md$/, '')}/`] = date;
+    if (!newest[prefix] || date > newest[prefix]) newest[prefix] = date;
+  }
+}
 
 export default defineConfig({
   site: 'https://jeyrun.com',
@@ -24,8 +28,8 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.includes('/app'),
       serialize(item) {
-        const slug = item.url.match(/\/blog\/([^/]+)\/$/)?.[1];
-        const date = slug ? postDates[slug] : item.url.endsWith('/blog/') ? newestPost : undefined;
+        const path = new URL(item.url).pathname;
+        const date = postDates[path] ?? newest[path];
         if (date) item.lastmod = new Date(date).toISOString();
         return item;
       },

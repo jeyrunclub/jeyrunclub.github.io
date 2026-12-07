@@ -55,7 +55,7 @@ export const footer = {
   en: {
     tagline: 'Jeyrun Running & Mountain Club — Tehran',
     home: 'Home',
-    blog: 'Blog (Persian)',
+    blog: 'Blog',
     partners: 'Brand partnerships',
     igSalar: "Salar's Instagram",
     igClub: "Jeyrun's Instagram",

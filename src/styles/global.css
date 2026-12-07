@@ -788,7 +788,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .article-content h2 { margin: 1.8em 0 0.6em; color: var(--text); font-size: 1.45rem; }
 .article-content h3 { margin: 1.4em 0 0.5em; color: var(--text); font-size: 1.15rem; }
 .article-content p { margin-bottom: 1.2em; color: var(--text-dim); }
-.article-content ul, .article-content ol { margin: 0 0 1.4em; padding-right: 1.4em; color: var(--text-dim); }
+.article-content ul, .article-content ol { margin: 0 0 1.4em; padding-inline-start: 1.4em; color: var(--text-dim); }
 .article-content li { margin-bottom: 0.5em; }
 .article-content strong { color: var(--text); font-weight: 700; }
 .article-content em { color: var(--accent); font-style: normal; font-weight: 600; }
@@ -801,6 +801,24 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 1.05rem;
 }
+/* A markdown table can't be wrapped in a scroller, so the table is its own:
+   on a phone the wider ones scroll sideways instead of widening the page. */
+.article-content table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0 0 1.6em;
+  font-size: 0.92rem;
+  color: var(--text-dim);
+}
+.article-content th, .article-content td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+.article-content th { color: var(--text); font-weight: 700; border-bottom-color: var(--border-strong); white-space: nowrap; }
+.article-content tbody tr:nth-child(odd) { background: var(--surface); }
 .article-footer {
   margin-top: 48px;
   padding-top: 24px;

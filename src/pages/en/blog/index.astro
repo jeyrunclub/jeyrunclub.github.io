@@ -1,0 +1,59 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { clubRef, abs } from '../../../lib/schema.js';
+
+const posts = (await getCollection('blogEn')).sort(
+  (a, b) => b.data.isoDate.valueOf() - a.data.isoDate.valueOf()
+);
+const blogLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Jeyrun Blog',
+  url: abs('/en/blog/'),
+  inLanguage: 'en',
+  publisher: clubRef('en'),
+  blogPost: posts.map((p) => ({
+    '@type': 'BlogPosting',
+    headline: p.data.title,
+    url: abs(`/en/blog/${p.id}/`),
+    datePublished: p.data.isoDate.toISOString(),
+    dateModified: (p.data.updated ?? p.data.isoDate).toISOString(),
+  })),
+};
+---
+<Base
+  lang="en"
+  alternate="/blog/"
+  title="Jeyrun Blog — Running, Marathon, Trail and Mountain Training"
+  description="Training articles from Jeyrun, Salar Piri's running club in Tehran: first races, marathon and ultra training, nutrition, injury prevention and the best places to run."
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(blogLd)} />
+  <section class="page-hero">
+    <div class="container">
+      <p class="section-eyebrow">Jeyrun Blog</p>
+      <h1>Learn to run with Salar</h1>
+      <p class="lead">
+        Articles on smart training, the marathon, ultras and trails, and everything else a runner should know.
+      </p>
+    </div>
+  </section>
+
+  <section class="section blog-listing">
+    <div class="container">
+      <div class="post-grid">
+        {posts.map((post) => (
+          <a class="post-card" href={`/en/blog/${post.id}/`}>
+            <span class="post-tag">{post.data.tag}</span>
+            <h2>{post.data.title}</h2>
+            <p>{post.data.description}</p>
+            <div class="post-meta">
+              <span>{post.data.date}</span>
+              {post.data.readTime && <span>{post.data.readTime}</span>}
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
