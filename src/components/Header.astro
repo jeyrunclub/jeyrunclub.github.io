@@ -1,73 +1,81 @@
 ---
-import { nav, altLangUrl, type Lang } from '../i18n/nav';
+import { nav, altLangUrl, prefix, type Lang } from '../i18n/nav';
 
-export interface Props {
+interface Props {
   lang?: Lang;
-  /** The page in the other language; null when it has none (e.g. an untranslated post). */
   alt?: string | null;
 }
 const { lang = 'fa', alt: altProp } = Astro.props;
 const t = nav[lang];
+const home = prefix(lang, '/');
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isActive = (p: string) => path === (p.replace(/\/$/, '') || '/');
-// Without a translation, send the toggle to the other language's home page
-// rather than a mirrored URL that would 404.
-const alt = altProp === undefined
-  ? altLangUrl(lang, path)
-  : altProp ?? (lang === 'fa' ? '/en/' : '/');
-
-// Build paths per lang
-const p = lang === 'fa'
-  ? { home: '/', coach: '/coach/', services: '/services/', races: '/races/', calendar: '/calendar/', partners: '/partners/', gallery: '/gallery/', blog: '/blog/', join: '/#join' }
-  : { home: '/en/', coach: '/en/coach/', services: '/en/services/', races: '/en/races/', calendar: '/en/calendar/', partners: '/en/partners/', gallery: '/en/gallery/', blog: '/en/blog/', join: '/en/#join' };
+const alt = altProp === undefined ? altLangUrl(lang, path) : altProp ?? (lang === 'fa' ? '/en/' : '/');
+const sections = ['coach', 'services', 'races', 'calendar', 'partners', 'gallery', 'blog'] as const;
+const links = sections.map(key => ({ label: t[key], href: prefix(lang, '/' + key) }));
+const active = (href: string) => path === href.slice(0, -1) || path.startsWith(href);
 ---
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href={p.home} aria-label={t.brandAria}>
-      <img src="/images/logo-sm.webp" alt={t.logoAlt} class="brand-logo" width="44" height="34" />
-      <span class="brand-name">{t.brandName}</span>
+<header class="club-header">
+  <div class="container club-bar">
+    <a class="club-brand" href={home} aria-label={t.brandAria}>
+      <img src="/images/logo-sm.webp" width="48" height="38" alt="" />
+      <span>{t.brandName}<small lang="en" dir="ltr">RUN CLUB</small></span>
     </a>
-    <nav class="site-nav" aria-label={t.menuLabel}>
-      <a href={p.home} class:list={[isActive(p.home) && 'active']}>{t.home}</a>
-      <a href={p.coach} class:list={[isActive(p.coach) && 'active']}>{t.coach}</a>
-      <a href={p.services} class:list={[isActive(p.services) && 'active']}>{t.services}</a>
-      <a href={p.races} class:list={[isActive(p.races) && 'active']}>{t.races}</a>
-      <a href={p.calendar} class:list={[isActive(p.calendar) && 'active']}>{t.calendar}</a>
-      <a href={p.partners} class:list={[isActive(p.partners) && 'active']}>{t.partners}</a>
-      <a href={p.gallery} class:list={[isActive(p.gallery) && 'active']}>{t.gallery}</a>
-      <a href={p.blog} class:list={[path.startsWith(p.blog.slice(0, -1)) && 'active']}>{t.blog}</a>
-      <a href="/app" class:list={[path.startsWith('/app') && 'active']}>{t.app}</a>
-      <a href={p.join} class="nav-cta">{t.join}</a>
-      <a href={alt} class="nav-lang" title={t.langToggleLabel} aria-label={t.langToggleLabel}>{t.langToggleTo}</a>
+    <nav class="club-links" aria-label={t.menuLabel}>
+      {links.map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined}>{link.label}</a>)}
     </nav>
-    <button class="nav-toggle" aria-label={t.openMenu} aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
+    <div class="club-tools">
+      <a class="club-login" href="/app">{t.app}</a>
+      <a class="club-lang" href={alt} aria-label={t.langToggleLabel}>{t.langToggleTo}</a>
+      <a class="club-join" href={home + '#join'}>{t.join}</a>
+      <details class="club-menu">
+        <summary aria-label={t.menuLabel}><i></i><i></i></summary>
+        <nav aria-label={t.menuLabel}>
+          <a href={home}>{t.home}</a>
+          {links.map(link => <a href={link.href} aria-current={active(link.href) ? 'page' : undefined}>{link.label}</a>)}
+          <a href="/app">{t.app}</a>
+        </nav>
+      </details>
+    </div>
   </div>
-
-  {/* The phone nav: every link, in wrapped rows, rather than four of them in
-      a sideways scroller with the other six behind a burger. A burger on a
-      site this size hides the whole site: nobody taps it to discover that
-      there is a partnerships page. Ten pills wrap to two rows at ordinary
-      phone widths and three on the narrowest, which costs a little header
-      height and makes every page one tap away.
-
-      It is a separate list from .site-nav rather than a restyling of it
-      because the two want different orders: the desktop bar reads left to
-      right as a sentence, and here the two links that ask the visitor to do
-      something — member login and join — belong at the end of the last row,
-      under the thumb. */}
-  <nav class="nav-quick" aria-label={t.menuLabel}>
-    <a href={p.home} class:list={[isActive(p.home) && 'active']}>{t.home}</a>
-    <a href={p.coach} class:list={[isActive(p.coach) && 'active']}>{t.coach}</a>
-    <a href={p.services} class:list={[isActive(p.services) && 'active']}>{t.services}</a>
-    <a href={p.races} class:list={[isActive(p.races) && 'active']}>{t.races}</a>
-    <a href={p.calendar} class:list={[isActive(p.calendar) && 'active']}>{t.calendar}</a>
-    <a href={p.partners} class:list={[isActive(p.partners) && 'active']}>{t.partners}</a>
-    <a href={p.gallery} class:list={[isActive(p.gallery) && 'active']}>{t.gallery}</a>
-    <a href={p.blog} class:list={[path.startsWith(p.blog.slice(0, -1)) && 'active']}>{t.blog}</a>
-    <a href="/app" class:list={[path.startsWith('/app') && 'active']}>{t.app}</a>
-    <a href={p.join} class="nav-cta">{t.join}</a>
-    <a href={alt} class="nav-quick-lang" title={t.langToggleLabel} aria-label={t.langToggleLabel}>{t.langToggleTo}</a>
-  </nav>
 </header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.club-menu');
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+  });
+</script>
+<style>
+  .club-header { background:var(--paper); color:var(--ink); position:sticky; top:0; z-index:50; border-bottom:1px solid var(--border); }
+  .club-bar, .club-links, .club-tools, .club-brand { display:flex; align-items:center; }
+  .club-bar { justify-content:space-between; min-height:72px; gap:20px; }
+  .club-brand { gap:8px; line-height:1; }
+  .club-brand img { width:48px; }
+  .club-brand span { font:400 1.85rem/.85 var(--font-display); }
+  :global(.lang-en) .club-brand span { font-weight:700; letter-spacing:-.07em; }
+  .club-brand small { display:block; font:700 8px/1 var(--font-figure); letter-spacing:.19em; text-align:center; margin-top:7px; }
+  .club-links, .club-tools { gap:clamp(12px,1.35vw,22px); }
+  .club-links a, .club-tools a { font-size:.86rem; font-weight:650; white-space:nowrap; }
+  .club-links [aria-current], .club-menu [aria-current] { color:var(--crimson-deep); text-decoration:underline; text-underline-offset:5px; }
+  .club-tools { gap:14px; }
+  .club-lang { border-inline-start:1px solid var(--border-strong); padding-inline-start:14px; }
+  .club-join { background:var(--ink); color:white; padding:6px 19px; border-radius:4px; }
+  .club-join:hover { background:var(--crimson-deep); color:white; }
+  .club-menu { display:none; }
+  @media(max-width:1000px) {
+    .club-bar { min-height:61px; }
+    .club-menu { display:block; }
+    .club-links, .club-login { display:none; }
+    .club-lang { border:none; padding:0; }
+    .club-menu summary { list-style:none; cursor:pointer; display:grid; place-content:center; gap:5px; width:38px; height:42px; }
+    .club-menu summary::-webkit-details-marker { display:none; }
+    summary i { display:block; width:22px; height:2px; background:currentColor; }
+    .club-menu nav { position:absolute; inset-inline:0; top:100%; display:grid; grid-template-columns:repeat(2,1fr); gap:0 20px; background:var(--paper); border-block:1px solid var(--border); padding:12px 24px 20px; box-shadow:0 14px 28px #17201c18; }
+    .club-menu nav a { padding:9px 0; border-bottom:1px solid var(--border); }
+  }
+</style>

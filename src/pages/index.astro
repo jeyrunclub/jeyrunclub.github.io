@@ -1,39 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import RunnersBand from '../components/RunnersBand.astro';
+import ClubFront from '../components/ClubFront.astro';
 import PhotoBand from '../components/PhotoBand.astro';
 import { Image } from 'astro:assets';
-import { byFile, photos as galleryPhotos, featured as groupShots, THUMB_WIDTHS, THUMB_QUALITY, GRID_SIZES } from '../lib/gallery.js';
-// Chosen by hand. It is a 9:16 frame in a wide hero, so most of its height
-// is cropped away: object-position holds the band with the gate and the
-// runners in it rather than the default centre, which cut their legs off.
-import heroPhoto from '../assets/gallery/new-img_8227.jpg';
-import gallery from '../data/gallery.json';
+import { byFile, featured as groupShots, THUMB_WIDTHS, THUMB_QUALITY, GRID_SIZES } from '../lib/gallery.js';
 import { targets } from '../lib/races.js';
-import stats from '../data/stats.json';
 import memberResults from '../data/member-results.json';
 
 const featured = groupShots;
-
-// The five credentials, in the order they carry weight for someone deciding
-// whether to be coached: the three road PBs first, then the two that say this
-// is a ranked international trail runner.
-const heroFacts = [
-  { value: '۲:۳۴:۵۳', label: 'ماراتن' },
-  { value: '۱:۱۴:۵۰', label: 'نیمه‌ماراتن' },
-  { value: '۳۴:۳۹', label: 'ده کیلومتر' },
-  { value: 'UTMB ۷۳۹', label: 'بهترین امتیاز' },
-  { value: '#۹', label: 'ITRA ایران' },
-];
-
-const why = [
-  { icon: 'group', title: 'تمرین گروهی', desc: 'هر روز ۶ صبح، در هفت نقطه‌ی تهران و اطراف. تمرین در جمع، انگیزه‌ی مضاعف.' },
-  { icon: 'stopwatch', title: 'برنامه‌ی اختصاصی', desc: 'برنامه‌ی هفتگی که برای هدف، شرایط و روزهای تو نوشته می‌شود — نه یک نسخه‌ی عمومی.' },
-  { icon: 'flag', title: 'آمادگی مسابقه', desc: 'از اولین ۵ کیلومتر تا ماراتن — با پلن ۸ تا ۱۶ هفته‌ای و استراتژی روز مسابقه.' },
-  { icon: 'peak', title: 'تریل و کوهستان', desc: 'تریل‌های لواسان و قوچک، اردوی ارتفاع و صعود قله‌ی دماوند.' },
-  { icon: 'globe', title: 'اردو و مسابقه خارج از ایران', desc: 'سفر گروهی به ماراتن‌ها و مسابقات تریل خارج از کشور، با برنامه و همراهی مربی.' },
-];
 
 const results = memberResults.results;
 
@@ -78,55 +53,7 @@ const partnerRoutes = [
     address: { '@type': 'PostalAddress', addressLocality: 'Tehran', addressCountry: 'IR' },
   })} />
 
-  <!-- HERO -->
-  <section class="hero hero-photo">
-    <Image
-      src={heroPhoto}
-      alt="تیم جیران مقابل دروازه‌ی آجری، صبح زود"
-      class="hero-photo-img"
-      widths={[900, 1400, 1900]}
-      sizes="100vw"
-      quality={74}
-      loading="eager"
-      fetchpriority="high"
-    />
-    <div class="hero-scrim" aria-hidden="true"></div>
-    <div class="container hero-inner">
-      <div class="hero-text">
-        <p class="eyebrow">باشگاه دویدن، تریل و کوهستان · تهران</p>
-        <h1>جیران</h1>
-        <p class="tagline">از اولین قدم تا خط پایان ماراتن و قله دماوند، کنار تو هستیم.</p>
-        <ul class="hero-facts">
-          {heroFacts.map((f) => (
-            <li><strong>{f.value}</strong>{f.label}</li>
-          ))}
-        </ul>
-        <div class="hero-ctas">
-          <a href="/#join" class="btn btn-primary">عضویت در تیم</a>
-          <a href="/services/" class="btn btn-ghost">خدمات</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-
-  <!-- WHY JEYRUN -->
-  <section id="why" class="section why">
-    <div class="container">
-      <p class="section-eyebrow">چرا جیران؟</p>
-      <h2>خدمات جیران</h2>
-      <div class="why-grid">
-        {why.map((w) => (
-          <article class="why-card">
-            <span class="why-icon"><Icon name={w.icon} size={26} /></span>
-            <h3>{w.title}</h3>
-            <p>{w.desc}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+  <ClubFront lang="fa" />
 
   {/* Member results. For selling coaching this is the strongest block on the
       site — a coach's own PBs prove he can run, his students' PBs prove he can
@@ -184,43 +111,12 @@ const partnerRoutes = [
           <div class="highlight"><span class="hl-num">۲:۳۴:۵۳</span><span class="hl-label">رکورد ماراتن سالار</span></div>
           <div class="highlight"><span class="hl-num">UTMB ۷۳۹</span><span class="hl-label">۲ سکوی بین‌المللی</span></div>
           <div class="highlight"><span class="hl-num">#۹</span><span class="hl-label">ITRA ایران</span></div>
-          <div class="highlight"><span class="hl-num">۶ صبح</span><span class="hl-label">هر روز، ۶ نقطه در تهران</span></div>
+          <div class="highlight"><span class="hl-num">۶ صبح</span><span class="hl-label">تمرین‌های گروهی تهران</span></div>
         </aside>
       </div>
     </div>
   </section>
 
-  <!-- SERVICES preview -->
-  <RunnersBand />
-
-  <section id="services" class="section services">
-    <div class="container">
-      <p class="section-eyebrow">خدمات</p>
-      <h2>چه چیزی از جیران می‌گیری؟</h2>
-      <div class="service-grid">
-        <a href="/services/#private" class="service-card">
-          <span class="service-emoji"><Icon name="stopwatch" size={28} /></span><h3>کلاس خصوصی</h3>
-          <p>تمرین یک‌به‌یک، بازخورد لحظه‌ای، سریع‌ترین راه پیشرفت.</p>
-        </a>
-        <a href="/services/#group" class="service-card">
-          <span class="service-emoji"><Icon name="group" size={28} /></span><h3>کلاس گروهی</h3>
-          <p>هر روز ۶ صبح — کشوری، انقلاب، لواسان، درکه، قوچک، ولایت، یاس فاطمی.</p>
-        </a>
-        <a href="/services/#online" class="service-card">
-          <span class="service-emoji"><Icon name="screen" size={28} /></span><h3>برنامه‌ی آنلاین</h3>
-          <p>برنامه‌ی اختصاصی هفتگی برای دوندگانی که خارج از تهران‌اند.</p>
-        </a>
-        <a href="/services/#mountain" class="service-card">
-          <span class="service-emoji"><Icon name="peak" size={28} /></span><h3>اردوی کوهستان</h3>
-          <p>برنامه‌های تریل و صعود — از توچال تا دماوند.</p>
-        </a>
-        <a href="/services/#race-prep" class="service-card">
-          <span class="service-emoji"><Icon name="flag" size={28} /></span><h3>آمادگی مسابقه</h3>
-          <p>۵، ۱۰، ۲۱ و ماراتن — با پلن اختصاصی تا خط پایان.</p>
-        </a>
-      </div>
-    </div>
-  </section>
   <!-- TARGET RACES -->
   {targets.length > 0 && (
   <section id="target-races" class="section target-races">

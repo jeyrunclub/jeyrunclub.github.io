@@ -1,26 +1,16 @@
-/* ===================================================================
-   Jeyrun — «جهش» / The Leap
-   A poster system taken from the mark: the gazelle is one continuous
-   crimson ribbon caught mid-air, drawn with parallel tapered strokes
-   against open paper. So: warm paper ground, true-crimson ink, Persian
-   tile colours for the secondary voice, and one repeated structural
-   move — the diagonal cut, echoing the tapered tip of every stroke.
-   Committed to a single light look, the way a printed poster is.
-   =================================================================== */
-
+/* Public club palette and typography. */
 :root {
-  /* --- Paper & ink ------------------------------------------------ */
-  --ink:        #17130f;   /* warm near-black, never pure #000 */
-  --ink-soft:   #5b5248;
-  --ink-mute:   #8b8075;
-  --sand:       #f7f2e8;   /* the page */
-  --sand-2:     #efe7d8;   /* alternating bands */
-  --sand-3:     #e4d8c4;
-  --paper:      #fffdf8;   /* cards sit slightly above the page */
+  --ink:        #17221d;
+  --ink-soft:   #46524a;
+  --ink-mute:   #616e65;
+  --sand:       #f7f7ef;
+  --sand-2:     #ebeee5;
+  --sand-3:     #dae0d4;
+  --paper:      #fffef9;
 
   /* --- Sampled from the gazelle artwork (#e00a2e) ------------------ */
-  --crimson:      #e00a2e;
-  --crimson-deep: #ab0722;
+  --crimson:      #cc2634;
+  --crimson-deep: #ab1c2a;
   --crimson-tint: #fce7eb;
 
   /* --- Persian tile palette: the secondary voice ------------------- */
@@ -51,9 +41,9 @@
 
   /* --- Form ------------------------------------------------------- */
   --line:      2px;
-  --radius:    20px;
-  --radius-sm: 10px;
-  --radius-lg: 32px;
+  --radius:    6px;
+  --radius-sm: 4px;
+  --radius-lg: 10px;
   --nib:       5px;            /* the sharp corner — a tapered stroke tip */
   --shadow:    0 18px 40px -24px rgba(23, 19, 15, 0.45);
   --shadow-lift: 0 26px 50px -26px rgba(23, 19, 15, 0.5);
@@ -91,18 +81,6 @@ body {
   font-weight: 400;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-}
-
-/* Paper tooth. A poster is never perfectly flat. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  pointer-events: none;
-  opacity: 0.28;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.2'/%3E%3C/svg%3E");
 }
 
 /* Latin runs — paces, splits, distances, years — get their own face so a
@@ -2139,3 +2117,38 @@ body.lang-en .photo-band blockquote p { line-height: 1.25; }
    the crop. Centre puts that band on the road; the gate and the runners are
    higher up. */
 .hero-photo-img { object-position: center 42%; }
+
+/* Shared editorial styling across the public club pages. */
+.page-hero {
+  text-align: start;
+  background: var(--sand);
+  padding-block: clamp(40px,6vw,82px);
+}
+.page-hero .container { border-inline-start: 4px solid var(--crimson); }
+.page-hero .lead { margin-inline: 0; font-weight: 400; }
+.page-hero h1 { font-size: clamp(2.8rem,6vw,5.6rem); }
+.section-eyebrow, .eyebrow {
+  background: transparent;
+  color: var(--crimson-deep);
+  padding: 0;
+  border-radius: 0;
+}
+.section-eyebrow::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 20px;
+  height: 2px;
+  background: currentColor;
+  margin-inline-end: 9px;
+}
+.section.join .section-eyebrow, .section.sponsor .section-eyebrow { background: transparent; color: #ffb59d; }
+.site-footer { border-block-start: 1px solid #536059; padding-block: 36px; }
+.site-footer .footer-team, .site-footer .copy { color: #c5cdc7; }
+.site-footer .footer-logo { filter: brightness(0) invert(1); }
+.btn { border-radius: 4px; }
+:focus-visible { outline: 3px solid #2671b1; outline-offset: 3px; }
+:where([id]) { scroll-margin-block-start: 80px; }
+@media (max-width: 640px) {
+  .site-footer .footer-logo { margin-inline: auto; }
+}

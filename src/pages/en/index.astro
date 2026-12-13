@@ -1,13 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import RunnersBand from '../../components/RunnersBand.astro';
+import ClubFront from '../../components/ClubFront.astro';
 import PhotoBand from '../../components/PhotoBand.astro';
 import { Image } from 'astro:assets';
-import { byFile, photos as galleryPhotos, featured as groupShots, THUMB_WIDTHS, THUMB_QUALITY, GRID_SIZES } from '../../lib/gallery.js';
-// See src/pages/index.astro.
-import heroPhoto from '../../assets/gallery/new-img_8227.jpg';
-import gallery from '../../data/gallery.json';
+import { byFile, featured as groupShots, THUMB_WIDTHS, THUMB_QUALITY, GRID_SIZES } from '../../lib/gallery.js';
 import { targets } from '../../lib/races.js';
 import memberResults from '../../data/member-results.json';
 
@@ -16,14 +13,6 @@ const featured = groupShots.map((p) => ({
   title: p.title_en || p.title,
   story: p.story_en || p.story,
 }));
-
-const why = [
-  { icon: 'group', title: 'Group training', desc: 'Every day at 6 AM, at seven points across Tehran and the hills around it.' },
-  { icon: 'stopwatch', title: 'A plan of your own', desc: 'A weekly plan written for your goal, your fitness and your week — not a template.' },
-  { icon: 'flag', title: 'Race preparation', desc: 'From a first 5K to a marathon — an 8-to-16 week build and a race-day strategy.' },
-  { icon: 'peak', title: 'Trail & mountain', desc: 'The Lavasan and Qouchak trails, altitude camps and the Damavand summit.' },
-  { icon: 'globe', title: 'Camps & races abroad', desc: 'Travelling as a team to marathons and trail races outside Iran, coached throughout.' },
-];
 
 const results = memberResults.results;
 
@@ -66,57 +55,7 @@ const partnerRoutes = [
     address: { '@type': 'PostalAddress', addressLocality: 'Tehran', addressCountry: 'IR' },
   })} />
 
-  <!-- HERO -->
-  <section class="hero hero-photo">
-    <Image
-      src={heroPhoto}
-      alt="Team Jeyrun at the brick gate, early morning"
-      class="hero-photo-img"
-      widths={[900, 1400, 1900]}
-      sizes="100vw"
-      quality={74}
-      loading="eager"
-      fetchpriority="high"
-    />
-    <div class="hero-scrim" aria-hidden="true"></div>
-    <div class="container hero-inner">
-      <div class="hero-text">
-        <p class="eyebrow">Running, Trail & Mountain Club · Tehran</p>
-        <h1>Jeyrun</h1>
-        <p class="tagline">From your first step to the marathon finish line and the summit of Damavand — we run with you.</p>
-        <ul class="hero-facts">
-          <li><strong>2:34:53</strong>Marathon PR</li>
-          <li><strong>1:14:50</strong>Half PR</li>
-          <li><strong>34:39</strong>10K PR</li>
-          <li><strong>UTMB 739</strong>Best score</li>
-          <li><strong>#9</strong>ITRA Iran</li>
-        </ul>
-        <div class="hero-ctas">
-          <a href="/en/#join" class="btn btn-primary">Join the team</a>
-          <a href="/en/services/" class="btn btn-ghost">Our services</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-
-  <!-- WHY JEYRUN -->
-  <section id="why" class="section why">
-    <div class="container">
-      <p class="section-eyebrow">Why Jeyrun?</p>
-      <h2>Jeyrun services</h2>
-      <div class="why-grid">
-        {why.map((w) => (
-          <article class="why-card">
-            <span class="why-icon"><Icon name={w.icon} size={26} /></span>
-            <h3>{w.title}</h3>
-            <p>{w.desc}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+  <ClubFront lang="en" />
 
   {/* Members' results — see the Persian homepage for why this block earns its
       place. Renders only once src/data/member-results.json has entries. */}
@@ -179,37 +118,6 @@ const partnerRoutes = [
     </div>
   </section>
 
-  <!-- SERVICES preview -->
-  <RunnersBand />
-
-  <section id="services" class="section services">
-    <div class="container">
-      <p class="section-eyebrow">Services</p>
-      <h2>What you get from Jeyrun</h2>
-      <div class="service-grid">
-        <a href="/en/services/#private" class="service-card">
-          <span class="service-emoji"><Icon name="stopwatch" size={28} /></span><h3>Private coaching</h3>
-          <p>One-to-one training, instant feedback — the fastest path to progress.</p>
-        </a>
-        <a href="/en/services/#group" class="service-card">
-          <span class="service-emoji"><Icon name="group" size={28} /></span><h3>Group class</h3>
-          <p>Every day 6 AM — Keshvari, Enghelab, Lavasan, Darakeh, Qouchak, Velayat, Yas.</p>
-        </a>
-        <a href="/en/services/#online" class="service-card">
-          <span class="service-emoji"><Icon name="screen" size={28} /></span><h3>Online program</h3>
-          <p>Personalized weekly plans for runners outside Tehran, worldwide.</p>
-        </a>
-        <a href="/en/services/#mountain" class="service-card">
-          <span class="service-emoji"><Icon name="peak" size={28} /></span><h3>Mountain camp</h3>
-          <p>Trail and summit programs — from Tochal to Damavand.</p>
-        </a>
-        <a href="/en/services/#race-prep" class="service-card">
-          <span class="service-emoji"><Icon name="flag" size={28} /></span><h3>Race prep</h3>
-          <p>5K, 10K, half, marathon — with a bespoke plan to the finish line.</p>
-        </a>
-      </div>
-    </div>
-  </section>
   <!-- TARGET RACES -->
   {targets.length > 0 && (
   <section id="target-races" class="section target-races">
