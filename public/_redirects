@@ -1,0 +1,49 @@
+# Old URLs Google still crawls, sent to where the content lives now (301).
+# Before the English blog existed, the language toggle on a Persian post
+# linked to /en/blog/<persian-slug>. Generated from each English post's fa: field.
+/en/blog/tamrin-ertefa /en/blog/altitude-training/ 301
+/en/blog/tamrin-ertefa/ /en/blog/altitude-training/ 301
+/en/blog/sarpaeini-tril /en/blog/downhill-trail-running/ 301
+/en/blog/sarpaeini-tril/ /en/blog/downhill-trail-running/ 301
+/en/blog/barnameh-5k /en/blog/first-5k-plan/ 301
+/en/blog/barnameh-5k/ /en/blog/first-5k-plan/ 301
+/en/blog/avvalin-maraton /en/blog/first-marathon/ 301
+/en/blog/avvalin-maraton/ /en/blog/first-marathon/ 301
+/en/blog/zonhaye-zaraban /en/blog/heart-rate-zones/ 301
+/en/blog/zonhaye-zaraban/ /en/blog/heart-rate-zones/ 301
+/en/blog/ultra-vs-maraton /en/blog/marathon-vs-ultra-vs-trail/ 301
+/en/blog/ultra-vs-maraton/ /en/blog/marathon-vs-ultra-vs-trail/ 301
+/en/blog/taghziye-david /en/blog/nutrition-for-runners/ 301
+/en/blog/taghziye-david/ /en/blog/nutrition-for-runners/ 301
+/en/blog/pishgiri-asib /en/blog/running-injury-prevention/ 301
+/en/blog/pishgiri-asib/ /en/blog/running-injury-prevention/ 301
+/en/blog/entekhab-kafsh /en/blog/running-shoes-guide/ 301
+/en/blog/entekhab-kafsh/ /en/blog/running-shoes-guide/ 301
+/en/blog/khab-davande /en/blog/sleep-for-runners/ 301
+/en/blog/khab-davande/ /en/blog/sleep-for-runners/ 301
+/en/blog/tamrin-ghodrati /en/blog/strength-training-for-runners/ 301
+/en/blog/tamrin-ghodrati/ /en/blog/strength-training-for-runners/ 301
+/en/blog/taper-ghabl-mosabeghe /en/blog/tapering/ 301
+/en/blog/taper-ghabl-mosabeghe/ /en/blog/tapering/ 301
+/en/blog/masirhaye-tehran /en/blog/tehran-running-routes/ 301
+/en/blog/masirhaye-tehran/ /en/blog/tehran-running-routes/ 301
+/en/blog/zehniyat-ultra /en/blog/ultra-runner-mindset/ 301
+/en/blog/zehniyat-ultra/ /en/blog/ultra-runner-mindset/ 301
+/en/blog/utmb-chist /en/blog/what-is-utmb/ 301
+/en/blog/utmb-chist/ /en/blog/what-is-utmb/ 301
+/en/blog/tamrin-zemestan /en/blog/winter-running/ 301
+/en/blog/tamrin-zemestan/ /en/blog/winter-running/ 301
+/en/blog/davidan-zone-2 /en/blog/zone-2-easy-runs/ 301
+/en/blog/davidan-zone-2/ /en/blog/zone-2-easy-runs/ 301
+
+# Photos have no index page of their own; the gallery is it.
+/photo /gallery/ 301
+/photo/ /gallery/ 301
+/en/photo /en/gallery/ 301
+/en/photo/ /en/gallery/ 301
+
+# Photo 61 was a duplicate of 55. Keep later photo IDs stable.
+/photo/61 /photo/55/ 301
+/photo/61/ /photo/55/ 301
+/en/photo/61 /en/photo/55/ 301
+/en/photo/61/ /en/photo/55/ 301

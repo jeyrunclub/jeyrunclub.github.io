@@ -55,3 +55,5 @@ For a 40-year-old runner: 207 − 28 = **179**. Still, any formula is only an es
 Your goal distance decides where you spend most of your time. The base for everyone is [Zone 2](/en/blog/zone-2-easy-runs/). For the marathon, Zone 3 matters. The 10K and half marathon lean on Zones 3 and 4, and the 5K on Zones 4 and 5.
 
 One last thing: heat, hills and fatigue all raise your heart rate. Zones are a guide, not a rule.
+
+Want help interpreting the heart rate data from a recent run? Bring it to a [private coaching session with Salar Piri](/en/services/private-coaching/).

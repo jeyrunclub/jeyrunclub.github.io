@@ -52,4 +52,4 @@ Three weeks before the race, cut your volume by 20%, 40% and 50%. Your body rest
 
 When you run your first marathon, it's really two races — one against the clock, and one against your own mind. Win the second, and the first takes care of itself.
 
-If you're preparing for your first marathon, we at Jeyrun can write a plan just for you. [Just send a message](/en/#join).
+If you’re preparing for your first marathon, explore [Jeyrun’s marathon training program](/en/services/marathon-training/) or [send us a message](/en/#join).

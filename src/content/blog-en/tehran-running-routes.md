@@ -96,4 +96,4 @@ On most high-pollution days the air is better **very early in the morning (befor
 
 I love Lavasan. In the mornings there, you find the air that Tehran has lost. If you see the sunrise from the Ghuchak pass just once, I think you'll become a different runner.
 
-Want to run these routes with Team Jeyrun? [Come to our classes](/en/services/#group).
+Want to run these routes with Team Jeyrun? [Come to our classes](/en/services/group-running/).

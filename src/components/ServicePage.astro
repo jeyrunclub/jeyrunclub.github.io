@@ -1,0 +1,67 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { prefix, type Lang } from '../i18n/nav';
+import { byFile, SHARE_CARD } from '../lib/gallery.js';
+import type { fa, en } from '../data/services';
+import { details } from '../data/serviceDetails';
+
+interface Props {
+  lang: Lang;
+  service: (typeof fa | typeof en)[number];
+}
+const { lang, service } = Astro.props;
+const persian = lang === 'fa';
+const local = (path: string) => prefix(lang, path);
+const page = details[lang][service.slug];
+const photo = byFile(service.photo);
+const alt = persian ? photo.title : photo.title_en || photo.title;
+const card = await getImage({ src: photo.image, ...SHARE_CARD });
+const club = persian ? 'جیران' : 'Jeyrun';
+const group = service.id === 'group' || service.id === 'mountain';
+const message = persian
+  ? `سلام، برای ثبت‌نام در «${page.heading}» راهنمایی می‌خواهم.`
+  : `Hi, I’d like to learn more about “${service.title}” at Jeyrun.`;
+---
+<Base lang={lang} title={`${page.heading} | ${club}`} description={service.desc}
+  crumb={service.title} ogImage={card.src} ogImageAlt={alt}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: page.heading,
+    description: service.desc,
+    url: new URL(local(`/services/${service.slug}/`), Astro.site).href,
+    image: new URL(card.src, Astro.site).href,
+    provider: { '@type': 'SportsClub', '@id': new URL('/#club', Astro.site).href, name: club },
+  })} />
+  <section class="page-hero">
+    <div class="container">
+      <a class="back-link" href={local('/services/')}>{persian ? '→ همه‌ی برنامه‌های جیران' : '← All Jeyrun programs'}</a>
+      <h1>{page.heading}</h1>
+      <p class="lead">{service.desc}</p>
+    </div>
+  </section>
+  <div class="article-main">
+    <article class="container article-container">
+      <Image src={photo.image} alt={alt} widths={[480, 720, 1440]} sizes="(max-width: 760px) 92vw, 720px"
+        loading="eager" fetchpriority="high" style="width:100%;height:auto;border-radius:16px" />
+      <div class="article-content">
+        <h2>{page.question}</h2>
+        <p>{page.answer}</p>
+        <ul>{service.bullets.map(item => <li>{item}</li>)}</ul>
+        <a class="btn btn-ghost" href={local(group ? '/calendar/' : '/coach/')}>
+          {group ? (persian ? 'تقویم تمرین‌های گروهی' : 'Group training calendar') : (persian ? 'آشنایی با سالار پیری' : 'Meet Salar Piri')}
+        </a>
+        <h2>{persian ? 'پرسش‌های رایج' : 'Common questions'}</h2>
+        {page.faq.map(([question, answer]) => <Fragment><h3>{question}</h3><p>{answer}</p></Fragment>)}
+        <a class="article-tag" href={local(`/blog/${page.guide[0]}/`)}>{page.guide[1]} {persian ? '←' : '→'}</a>
+      </div>
+      <footer class="article-footer">
+        <p>{page.contact}</p>
+        <a class="btn btn-whatsapp" href={`https://wa.me/989128889975?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener">
+          {persian ? 'درخواست عضویت در واتساپ' : 'Join via WhatsApp'}
+        </a>
+      </footer>
+    </article>
+  </div>
+</Base>

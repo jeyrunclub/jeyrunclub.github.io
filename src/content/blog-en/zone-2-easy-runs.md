@@ -46,3 +46,5 @@ Hills, heat, wind and illness all push heart rate up. On the climbs at Darakeh o
 ## So should I always run slowly?
 
 No. A balanced plan has hard sessions too. The trick is to make **the easy days truly easy**, so the hard days can be truly hard.
+
+For help fitting easy runs around harder sessions, see how [online running coaching](/en/services/online-coaching/) works.

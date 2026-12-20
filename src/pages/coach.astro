@@ -7,7 +7,7 @@ import { coachLd } from '../data/coach.js';
 const personLd = coachLd('fa', Astro.site);
 ---
 <Base
-  title="سالار پیری — مربی دو استقامت و اولترا | جیران"
+  title="سالار پیری | مربی دویدن و اولترا در تهران"
   description="سالار پیری، مربی و بنیان‌گذار باشگاه جیران. رکورد ماراتن ۲:۳۴:۵۳، ۱۰۰ کیلومتر ۷:۳۹:۵۹، بهترین امتیاز UTMB ۷۳۹، رتبه‌ی نهم ایران در ITRA."
 >
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(personLd)} />
@@ -95,6 +95,7 @@ const personLd = coachLd('fa', Astro.site);
         <p>یک پیام واتساپ کافی است — سالار برای هدف و شرایط تو برنامه می‌نویسد.</p>
       </div>
       <div class="join-actions">
+        <a class="btn btn-ghost" href="/services/private-coaching/">مربی خصوصی دویدن</a>
         <a class="btn btn-whatsapp" href="https://wa.me/989128889975" target="_blank" rel="noopener">پیام در واتساپ</a>
       </div>
     </div>

@@ -86,4 +86,4 @@ Alternatives (weaker, but useful):
 
 Before Uludağ I trained at altitude for three weeks. The difference between my running at sea level and after the camp was **hard to believe** — tempo paces felt easier, my heart rate came down, and recovery improved.
 
-Every summer Jeyrun runs group altitude camps in Lavasan and on Damavand. If you'd like to join us, [let's talk about the classes](/en/services/#mountain).
+Every summer Jeyrun runs group altitude camps in Lavasan and on Damavand. If you'd like to join us, [let's talk about the classes](/en/services/trail-running/).

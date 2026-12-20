@@ -56,6 +56,6 @@ Congratulations — you're a runner now! From here you have a few paths:
 
 - **Get faster:** a 5K speed plan.
 - **Go further:** make 10 kilometres your next goal.
-- **Run with a group:** come to [Jeyrun's group class](/en/services/#group).
+- **Run with a group:** come to [Jeyrun's group class](/en/services/group-running/).
 
 If you'd like a plan made just for you to get started, [send a message](/en/#join).

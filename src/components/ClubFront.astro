@@ -14,9 +14,9 @@ const slides = [
   { file: 'new-img_6975.jpg', caption: fa ? 'دامنه‌ی دماوند' : 'Slopes of Damavand' },
 ].map(({file, caption}) => ({ photo: byFile(file), caption }));
 const programs = [
-  { anchor: 'group', file: 'new-img_8052.jpg', title: fa ? 'دویدن با تیم' : 'Group runs', desc: fa ? 'صبح‌های تهران، با هم‌تیمی‌ها در پارک و پیست.' : 'Early mornings with the team on Tehran’s paths and tracks.' },
-  { anchor: 'private', file: '3.jpg', title: fa ? 'مربی اختصاصی' : 'Personal coaching', desc: fa ? 'تمرین یک‌به‌یک با سالار پیری، با برنامه‌ای برای هدف تو.' : 'One-on-one sessions with Salar Piri, built around your goal.' },
-  { anchor: 'mountain', file: 'damavand-purple.jpg', title: fa ? 'تریل و کوهستان' : 'Trail & mountain', desc: fa ? 'از مسیرهای لواسان تا اردوهای ارتفاع دماوند.' : 'From the trails of Lavasan to altitude camps on Damavand.' },
+  { slug: 'group-running', file: 'new-img_8052.jpg', title: fa ? 'دویدن با تیم' : 'Group runs', desc: fa ? 'صبح‌های تهران، با هم‌تیمی‌ها در پارک و پیست.' : 'Early mornings with the team on Tehran’s paths and tracks.' },
+  { slug: 'private-coaching', file: '3.jpg', title: fa ? 'مربی اختصاصی' : 'Personal coaching', desc: fa ? 'تمرین یک‌به‌یک با سالار پیری، با برنامه‌ای برای هدف تو.' : 'One-on-one sessions with Salar Piri, built around your goal.' },
+  { slug: 'trail-running', file: 'damavand-purple.jpg', title: fa ? 'تریل و کوهستان' : 'Trail & mountain', desc: fa ? 'از مسیرهای لواسان تا اردوهای ارتفاع دماوند.' : 'From the trails of Lavasan to altitude camps on Damavand.' },
 ];
 const arrow = fa ? '←' : '→';
 const number = (n: number) => String(n).padStart(2, '0').replace(/\d/g, d => fa ? '۰۱۲۳۴۵۶۷۸۹'[+d] : d);
@@ -24,8 +24,10 @@ const number = (n: number) => String(n).padStart(2, '0').replace(/\d/g, d => fa 
 <section class="club-lead" aria-labelledby="lead-title">
   <div class="container lead-grid">
     <div class="lead-story">
-      <p class="club-kicker"><i aria-hidden="true"></i>{fa ? 'باشگاه دویدن جیران · تهران' : 'Jeyrun Running Club · Tehran'}</p>
-      <h1 id="lead-title">{fa ? 'از شهر' : 'City streets.'}<br/><em>{fa ? 'تا قله.' : 'High peaks.'}</em></h1>
+      <h1 id="lead-title">
+        <span class="club-kicker"><i aria-hidden="true"></i>{fa ? 'باشگاه دویدن جیران · تهران' : 'Jeyrun Running Club · Tehran'}</span>
+        {fa ? 'از شهر' : 'City streets.'}<br/><em>{fa ? 'تا قله.' : 'High peaks.'}</em>
+      </h1>
       <p class="lead-intro">{fa ? 'صبح‌ها در تهران با هم می‌دویم. با سالار پیری برای اولین پنج کیلومتر، خط پایان ماراتن یا صعود دماوند تمرین کن.' : 'Meet us in Tehran at first light. Train with Salar Piri for your first 5K, a marathon finish, or the summit of Damavand.'}</p>
       <div class="lead-actions">
         <a class="lead-button" href="#join">{fa ? 'عضویت در تیم' : 'Join the club'} <span aria-hidden="true">{arrow}</span></a>
@@ -51,8 +53,8 @@ const number = (n: number) => String(n).padStart(2, '0').replace(/\d/g, d => fa 
 </section>
 <div class="session-bar">
   <div class="container sessions">
-    <a href={local('/calendar')}><Icon name="stopwatch" size={23}/><span>{fa ? 'تمرین‌های گروهی' : 'Group sessions'}</span><strong>{fa ? 'هر روز، ۶ صبح' : 'Daily, 6 AM'}</strong></a>
-    <a href={local('/services/#group')}><Icon name="route" size={23}/><span>{fa ? 'محل تمرین' : 'Training grounds'}</span><strong>{fa ? 'تهران و اطراف' : 'Greater Tehran'}</strong></a>
+    <a href={local('/calendar')}><Icon name="stopwatch" size={23}/><span>{fa ? 'تمرین‌های گروهی' : 'Group sessions'}</span><strong>{fa ? 'هر روز صبح' : 'Every morning'}</strong></a>
+    <a href={local('/services/group-running/')}><Icon name="route" size={23}/><span>{fa ? 'محل تمرین' : 'Training grounds'}</span><strong>{fa ? 'تهران و اطراف' : 'Greater Tehran'}</strong></a>
     <a href={local('/coach')}><Icon name="pace" size={23}/><span>{fa ? 'سرمربی' : 'Head coach'}</span><strong>{fa ? 'سالار پیری' : 'Salar Piri'}</strong></a>
   </div>
 </div>
@@ -64,7 +66,7 @@ const number = (n: number) => String(n).padStart(2, '0').replace(/\d/g, d => fa 
     </div>
     <div class="program-grid">
       {programs.map(p => (
-        <a class="program" href={local('/services/#' + p.anchor)}>
+        <a class="program" href={local('/services/' + p.slug)}>
           <div class="program-image"><Image src={byFile(p.file).image} alt="" widths={[360,640]} sizes="(max-width: 600px) 100vw, 33vw" quality={78} loading="lazy" /></div>
           <div class="program-title"><h3>{p.title}</h3><span aria-hidden="true">{arrow}</span></div>
           <p>{p.desc}</p>
@@ -96,7 +98,7 @@ const number = (n: number) => String(n).padStart(2, '0').replace(/\d/g, d => fa 
   .club-lead { background:#f7f7ef; }
   .lead-grid { display:grid; grid-template-columns:.94fr 1.06fr; padding-block:clamp(24px,3.8vw,57px); gap:clamp(28px,5vw,82px); align-items:center; }
   .lead-story { padding-block:10px; }
-  .club-kicker { display:flex; align-items:center; gap:11px; font-size:.78rem; font-weight:750; margin:0 0 25px; }
+  .club-kicker { font-family:var(--font-body); line-height:1.6; letter-spacing:normal; display:flex; align-items:center; gap:11px; font-size:.78rem; font-weight:750; margin:0 0 25px; }
   :global(.lang-en) .club-kicker { text-transform:uppercase; letter-spacing:.12em; font-size:.68rem; }
   .club-kicker i { width:27px; height:15px; background:repeating-linear-gradient(110deg,transparent 0 3px,var(--crimson) 3.5px 7px, transparent 7.5px 9px); }
   #lead-title { font-size:clamp(5.4rem,9vw,8.35rem); line-height:1.04; margin:0; color:var(--ink); }

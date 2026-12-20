@@ -29,13 +29,15 @@ function shapeOf(image) {
 }
 
 export const photos = gallery.photos.map((p, i) => {
+  // Reserved ID for a duplicate photo redirected in public/_redirects.
+  if (p.redirectTo) return null;
   const image = byName[p.file];
   if (!image) {
     // Loud at build time rather than a silent hole in the grid.
     console.warn(`[gallery] no file in src/assets/gallery for "${p.file}"`);
   }
   return { ...p, id: i + 1, image, shape: image ? shapeOf(image) : 'square' };
-}).filter((p) => p.image);
+}).filter((p) => p?.image);
 
 // The homepage strip, chosen by hand: group shots with the whole club in them.
 // The gallery's own order is roughly chronological and its first eight are

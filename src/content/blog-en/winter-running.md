@@ -45,4 +45,4 @@ In Tehran, the treadmill earns its place in three situations:
 
 In the same study, the runners who lost fitness in winter had a harder time coming back in spring. Winter doesn't have to be your biggest season. It just has to be consistent.
 
-If heading out alone is hard, [run with the group](/en/services/#group).
+If heading out alone is hard, [run with the group](/en/services/group-running/).
